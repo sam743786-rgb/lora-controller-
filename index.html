@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>N2 LoRa Regulator Control</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+    }
+    .app {
+      width: 100%;
+      max-width: 520px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      display: grid;
+      gap: 14px;
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    h1 { font-size: 1.15rem; margin: 0; }
+    .badge {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: #334155;
+      color: var(--warn);
+    }
+    .badge.ok { color: var(--ok); }
+    .controls {
+      display: flex;
+      gap: 10px;
+    }
+    button {
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:active { transform: scale(0.99); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-connect { flex: 1; background: var(--accent); color: #082f49; border-color: transparent; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .cmd-off { border-color: #64748b; }
+    .cmd-braze { border-color: var(--warn); }
+    .cmd-purge { border-color: var(--accent); }
+    .cmd-high { border-color: var(--err); }
+    .status-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.9rem;
+      display: grid;
+      gap: 4px;
+    }
+    .muted { color: var(--muted); font-size: 0.8rem; }
+    pre {
+      margin: 0;
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      height: 190px;
+      overflow: auto;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top">
+      <h1>N2 LoRa Regulator (BLE)</h1>
+      <span id="statusBadge" class="badge">DISCONNECTED</span>
+    </div>
+
+    <div class="controls">
+      <button id="connectBtn" class="btn-connect">Connect</button>
+      <button id="disconnectBtn" disabled>Disconnect</button>
+    </div>
+
+    <div class="grid">
+      <button class="cmd-btn cmd-off" data-cmd="0" disabled>0 - OFF</button>
+      <button class="cmd-btn cmd-braze" data-cmd="1" disabled>1 - BRAZE</button>
+      <button class="cmd-btn cmd-purge" data-cmd="2" disabled>2 - PURGE</button>
+      <button class="cmd-btn cmd-high" data-cmd="3" disabled>3 - HIGH</button>
+    </div>
+
+    <div class="status-box">
+      <div>Last ACK / Reply: <strong id="lastReply">-</strong></div>
+      <div class="muted">Device: N2_LoRa_TX | Service: 6E400001-...</div>
+    </div>
+
+    <pre id="log"></pre>
+  </div>
+
+  <script>
+    const SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+    const RX_UUID      = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
+    const TX_UUID      = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
+
+    let device = null;
+    let rxChar = null;
+    let txChar = null;
+
+    const statusBadge = document.getElementById("statusBadge");
+    const connectBtn = document.getElementById("connectBtn");
+    const disconnectBtn = document.getElementById("disconnectBtn");
+    const cmdButtons = [...document.querySelectorAll(".cmd-btn")];
+    const lastReplyEl = document.getElementById("lastReply");
+    const logEl = document.getElementById("log");
+
+    function log(msg) {
+      const time = new Date().toLocaleTimeString();
+      logEl.textContent += `[${time}] ${msg}\n`;
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function setConnectedState(connected) {
+      statusBadge.textContent = connected ? "CONNECTED" : "DISCONNECTED";
+      statusBadge.classList.toggle("ok", connected);
+      connectBtn.disabled = connected;
+      disconnectBtn.disabled = !connected;
+      cmdButtons.forEach(btn => { btn.disabled = !connected; });
+    }
+
+    function handleNotification(event) {
+      const decoder = new TextDecoder("utf-8");
+      const text = decoder.decode(event.target.value).trim();
+      lastReplyEl.textContent = text;
+      log(`RX Notify: ${text}`);
+    }
+
+    async function connectBle() {
+      try {
+        if (!navigator.bluetooth) {
+          log("Web Bluetooth is not supported in this browser.");
+          return;
+        }
+
+        log("Requesting BLE device...");
+        device = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: [SERVICE_UUID]
+        });
+
+        device.addEventListener("gattserverdisconnected", () => {
+          log("Device disconnected.");
+          rxChar = null;
+          txChar = null;
+          setConnectedState(false);
+        });
+
+        log("Connecting to GATT server...");
+        const server = await device.gatt.connect();
+        const service = await server.getPrimaryService(SERVICE_UUID);
+
+        rxChar = await service.getCharacteristic(RX_UUID);
+        txChar = await service.getCharacteristic(TX_UUID);
+
+        await txChar.startNotifications();
+        txChar.addEventListener("characteristicvaluechanged", handleNotification);
+
+        setConnectedState(true);
+        log("Connected and notifications enabled.");
+      } catch (err) {
+        log(`Connect error: ${err.message || err}`);
+        setConnectedState(false);
+      }
+    }
+
+    async function disconnectBle() {
+      try {
+        if (device && device.gatt.connected) {
+          device.gatt.disconnect();
+        }
+      } catch (err) {
+        log(`Disconnect error: ${err.message || err}`);
+      }
+    }
+
+    async function sendCmd(cmd) {
+      if (!rxChar) {
+        log("Not connected.");
+        return;
+      }
+      try {
+        const encoder = new TextEncoder();
+        const data = encoder.encode(cmd);
+        if (rxChar.properties.writeWithoutResponse) {
+          await rxChar.writeValueWithoutResponse(data);
+        } else {
+          await rxChar.writeValue(data);
+        }
+        log(`TX Cmd: ${cmd}`);
+      } catch (err) {
+        log(`Write error: ${err.message || err}`);
+      }
+    }
+
+    connectBtn.addEventListener("click", connectBle);
+    disconnectBtn.addEventListener("click", disconnectBle);
+    cmdButtons.forEach(btn => {
+      btn.addEventListener("click", () => sendCmd(btn.dataset.cmd));
+    });
+  </script>
+</body>
+</html>
