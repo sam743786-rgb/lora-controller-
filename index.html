@@ -53,6 +53,13 @@
       gap: 14px;
     }
 
+    .panel.fault-border {
+      border-color: #ef4444;
+      box-shadow:
+        0 0 28px rgba(239, 68, 68, 0.42),
+        0 20px 50px rgba(0, 0, 0, 0.75);
+    }
+
     .screw {
       width: 10px;
       height: 10px;
@@ -122,6 +129,11 @@
       color: #86efac;
       border-color: rgba(34, 197, 94, 0.65);
       box-shadow: 0 0 14px rgba(34, 197, 94, 0.35), inset 0 0 8px rgba(34, 197, 94, 0.25);
+    }
+    .status-pill.err {
+      color: #fecaca;
+      border-color: rgba(239, 68, 68, 0.85);
+      background: rgba(127, 29, 29, 0.55);
     }
 
     .conn-row {
@@ -326,6 +338,87 @@
       flex-shrink: 0;
     }
 
+    /* Graphic Alert / Feedback Banner */
+    .alert-banner {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1.5px solid #3d5163;
+      background: linear-gradient(180deg, #17212b 0%, #10171f 100%);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      font-size: 0.86rem;
+      transition: all 0.2s ease;
+    }
+    .alert-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-size: 1rem;
+      font-weight: 900;
+      background: #243342;
+      color: #cbd5e1;
+      flex-shrink: 0;
+    }
+    .alert-sub {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-top: 2px;
+      letter-spacing: 0.01em;
+    }
+
+    .alert-banner.pending {
+      border-color: rgba(245, 158, 11, 0.8);
+      background: linear-gradient(180deg, rgba(120, 53, 15, 0.45) 0%, rgba(30, 20, 8, 0.85) 100%);
+      color: #fde68a;
+    }
+    .alert-banner.pending .alert-icon {
+      background: #f59e0b;
+      color: #1c1917;
+    }
+
+    .alert-banner.ok {
+      border-color: rgba(34, 197, 94, 0.75);
+      background: linear-gradient(180deg, rgba(20, 83, 45, 0.45) 0%, rgba(9, 26, 16, 0.85) 100%);
+      color: #bbf7d0;
+    }
+    .alert-banner.ok .alert-icon {
+      background: #22c55e;
+      color: #052e16;
+    }
+
+    .alert-banner.error {
+      border-color: #ef4444;
+      background: linear-gradient(180deg, rgba(153, 27, 27, 0.72) 0%, rgba(45, 10, 14, 0.94) 100%);
+      color: #fee2e2;
+      box-shadow: 0 0 22px rgba(239, 68, 68, 0.45);
+      animation: shake 0.36s ease, pulseErr 1.2s ease-in-out infinite;
+    }
+    .alert-banner.error .alert-icon {
+      background: #ef4444;
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.9);
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    @keyframes pulseErr {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.18); }
+    }
+
     .lcd-box {
       background: #07120c;
       border: 2px solid #2b3c4a;
@@ -340,6 +433,13 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+    .lcd-box.error {
+      background: #1d070a;
+      border-color: #ef4444;
+      color: #fca5a5;
+      box-shadow: inset 0 0 14px rgba(239, 68, 68, 0.55);
     }
 
     .meta {
@@ -366,7 +466,7 @@
   </style>
 </head>
 <body>
-  <div class="panel">
+  <div id="panel" class="panel">
     <span class="screw tl"></span>
     <span class="screw tr"></span>
     <span class="screw bl"></span>
@@ -437,6 +537,14 @@
       </div>
     </div>
 
+    <div id="alertBanner" class="alert-banner">
+      <div id="alertIcon" class="alert-icon">•</div>
+      <div>
+        <span id="alertTitle">SYSTEM READY</span>
+        <span id="alertSub" class="alert-sub">Connect to N2_LoRa_TX to send commands</span>
+      </div>
+    </div>
+
     <div id="lcdReply" class="lcd-box">LAST ACK / REPLY: -</div>
     <div class="meta">Device: N2_LoRa_TX | Service: 6E400001-... (Inverted map)</div>
     <pre id="log" class="log"></pre>
@@ -446,16 +554,24 @@
     const SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
     const RX_UUID      = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
     const TX_UUID      = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
+    const ACK_TIMEOUT_MS = 3500;
 
     let device = null;
     let rxChar = null;
     let txChar = null;
+    let ackTimer = null;
+    let pendingCmdInfo = null;
 
+    const panelEl = document.getElementById("panel");
     const statusBadge = document.getElementById("statusBadge");
     const connectBtn = document.getElementById("connectBtn");
     const disconnectBtn = document.getElementById("disconnectBtn");
     const posButtons = [...document.querySelectorAll(".pos-btn")];
     const knobEl = document.getElementById("selectorKnob");
+    const alertBanner = document.getElementById("alertBanner");
+    const alertIcon = document.getElementById("alertIcon");
+    const alertTitle = document.getElementById("alertTitle");
+    const alertSub = document.getElementById("alertSub");
     const lcdReplyEl = document.getElementById("lcdReply");
     const logEl = document.getElementById("log");
 
@@ -465,9 +581,44 @@
       logEl.scrollTop = logEl.scrollHeight;
     }
 
-    function setConnectedState(connected) {
-      statusBadge.textContent = connected ? "CONNECTED" : "DISCONNECTED";
-      statusBadge.classList.toggle("ok", connected);
+    function clearAckTimer() {
+      if (ackTimer) {
+        clearTimeout(ackTimer);
+        ackTimer = null;
+      }
+      pendingCmdInfo = null;
+    }
+
+    function setFeedback(mode, title, sub, lcdText) {
+      alertBanner.classList.remove("pending", "ok", "error");
+      panelEl.classList.remove("fault-border");
+      lcdReplyEl.classList.remove("error");
+
+      if (mode) alertBanner.classList.add(mode);
+      alertTitle.textContent = title;
+      alertSub.textContent = sub;
+
+      if (mode === "error") {
+        alertIcon.textContent = "!";
+        panelEl.classList.add("fault-border");
+        lcdReplyEl.classList.add("error");
+      } else if (mode === "ok") {
+        alertIcon.textContent = "✓";
+      } else if (mode === "pending") {
+        alertIcon.textContent = "↻";
+      } else {
+        alertIcon.textContent = "•";
+      }
+
+      if (lcdText !== undefined) {
+        lcdReplyEl.textContent = `LAST ACK / REPLY: ${lcdText}`;
+      }
+    }
+
+    function setConnectedState(connected, isError = false) {
+      statusBadge.textContent = connected ? "CONNECTED" : (isError ? "FAULT" : "DISCONNECTED");
+      statusBadge.classList.toggle("ok", connected && !isError);
+      statusBadge.classList.toggle("err", isError);
       connectBtn.disabled = connected;
       disconnectBtn.disabled = !connected;
       posButtons.forEach(btn => { btn.disabled = !connected; });
@@ -483,27 +634,41 @@
     function handleNotification(event) {
       const decoder = new TextDecoder("utf-8");
       const text = decoder.decode(event.target.value).trim();
-      lcdReplyEl.textContent = `LAST ACK / REPLY: ${text}`;
+      clearAckTimer();
       log(`RX Reply: ${text}`);
+
+      const isFault = /err|fail|no_ack|timeout|error|nack/i.test(text);
+      if (isFault) {
+        setConnectedState(true, true);
+        setFeedback("error", "COMMAND REJECTED / FAULT", `Receiver reported: ${text}`, text);
+      } else {
+        setConnectedState(true, false);
+        setFeedback("ok", "ACK CONFIRMED", `Receiver replied: ${text}`, text);
+      }
     }
 
     async function connectBle() {
       try {
         if (!navigator.bluetooth) {
+          setFeedback("error", "BLE UNSUPPORTED", "Use Chrome or Edge on Android", "NO_WEB_BLE");
           log("Web Bluetooth is not supported in this browser.");
           return;
         }
+        setFeedback("pending", "SCANNING BLE...", "Select N2_LoRa_TX from the prompt", "SCANNING");
         log("Requesting BLE device...");
+
         device = await navigator.bluetooth.requestDevice({
           acceptAllDevices: true,
           optionalServices: [SERVICE_UUID]
         });
 
         device.addEventListener("gattserverdisconnected", () => {
+          clearAckTimer();
           log("Device disconnected.");
           rxChar = null;
           txChar = null;
-          setConnectedState(false);
+          setConnectedState(false, true);
+          setFeedback("error", "LINK LOST / DISCONNECTED", "BLE connection dropped unexpectedly", "DISCONNECTED");
         });
 
         log("Connecting to GATT server...");
@@ -515,30 +680,61 @@
         await txChar.startNotifications();
         txChar.addEventListener("characteristicvaluechanged", handleNotification);
 
-        setConnectedState(true);
+        setConnectedState(true, false);
+        setFeedback("ok", "CONNECTED & READY", "Select a regulator position", "READY");
         log("BLE Connected: N2_LoRa_TX");
       } catch (err) {
-        log(`Connect error: ${err.message || err}`);
-        setConnectedState(false);
+        clearAckTimer();
+        const msg = err.message || String(err);
+        log(`Connect error: ${msg}`);
+        setConnectedState(false, true);
+        setFeedback("error", "CONNECTION FAILED", msg, `ERR:${msg.slice(0, 28)}`);
       }
     }
 
     async function disconnectBle() {
+      clearAckTimer();
       try {
         if (device && device.gatt.connected) {
           device.gatt.disconnect();
         }
+        setConnectedState(false, false);
+        setFeedback(null, "DISCONNECTED", "Session closed by operator", "-");
       } catch (err) {
-        log(`Disconnect error: ${err.message || err}`);
+        const msg = err.message || String(err);
+        log(`Disconnect error: ${msg}`);
+        setFeedback("error", "DISCONNECT ERROR", msg, "ERR_DISCONNECT");
       }
     }
 
     async function sendCmd(cmd, label, angle) {
       setActivePosition(cmd, angle);
+      clearAckTimer();
+
       if (!rxChar) {
+        setConnectedState(false, true);
+        setFeedback("error", "COMMAND NOT SENT", "BLE is not connected", "NO_BLE");
         log("Not connected.");
         return;
       }
+
+      setFeedback("pending", `SENDING ${label}...`, `Waiting for RX ACK (cmd ${cmd})`, `WAIT:${cmd}`);
+      pendingCmdInfo = { cmd, label };
+
+      ackTimer = setTimeout(() => {
+        if (!pendingCmdInfo) return;
+        const failed = pendingCmdInfo;
+        pendingCmdInfo = null;
+        setConnectedState(true, true);
+        setFeedback(
+          "error",
+          `NO ACK: ${failed.label} (CMD ${failed.cmd})`,
+          "Command did not execute or RX timed out",
+          `NO_ACK:${failed.cmd}`
+        );
+        log(`ERROR: ACK timeout for ${failed.label} (${failed.cmd})`);
+      }, ACK_TIMEOUT_MS);
+
       try {
         const data = new TextEncoder().encode(cmd);
         if (rxChar.properties.writeWithoutResponse) {
@@ -548,7 +744,11 @@
         }
         log(`TX Cmd Sent: ${label} (${cmd})`);
       } catch (err) {
-        log(`Write error: ${err.message || err}`);
+        clearAckTimer();
+        const msg = err.message || String(err);
+        log(`Write error: ${msg}`);
+        setConnectedState(true, true);
+        setFeedback("error", `WRITE FAILED: ${label}`, msg, `ERR_WRITE:${cmd}`);
       }
     }
 
@@ -564,3 +764,4 @@
   </script>
 </body>
 </html>
+
