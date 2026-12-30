@@ -3,99 +3,361 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>N2 LoRa Regulator Control</title>
+  <title>N2 Nitrogen Regulator Control</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
+      --bg: #070b10;
+      --chassis: #18222c;
+      --chassis-dark: #0f161d;
+      --bezel: #2c3b49;
+      --text: #eef4f8;
+      --muted: #9fb0be;
       --ok: #22c55e;
-      --warn: #f59e0b;
-      --err: #ef4444;
-      --border: #334155;
+      --amber: #f59e0b;
+      --blue: #38bdf8;
+      --red: #ef4444;
+      --lcd: #b8f2c2;
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
     body {
       margin: 0;
-      padding: 16px;
-      background: var(--bg);
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 0%, #1b2834 0%, var(--bg) 72%);
       color: var(--text);
       display: flex;
       justify-content: center;
+      align-items: flex-start;
+      padding: 14px;
     }
-    .app {
+
+    .panel {
       width: 100%;
-      max-width: 520px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
+      max-width: 480px;
+      background: linear-gradient(180deg, #22303d 0%, var(--chassis) 18%, var(--chassis-dark) 100%);
+      border: 2px solid #3c4f61;
+      border-radius: 22px;
       padding: 18px;
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.75),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        inset 0 -4px 10px rgba(0, 0, 0, 0.65);
+      position: relative;
       display: grid;
       gap: 14px;
     }
-    .top {
+
+    .screw {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #8fa2b3, #2b3844 70%);
+      border: 1px solid #0c1218;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35);
+      position: absolute;
+    }
+    .screw.tl { top: 10px; left: 10px; }
+    .screw.tr { top: 10px; right: 10px; }
+    .screw.bl { bottom: 10px; left: 10px; }
+    .screw.br { bottom: 10px; right: 10px; }
+
+    .header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
+      padding-top: 4px;
     }
-    h1 { font-size: 1.15rem; margin: 0; }
-    .badge {
-      padding: 5px 10px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      background: #334155;
-      color: var(--warn);
-    }
-    .badge.ok { color: var(--ok); }
-    .controls {
+
+    .brand {
       display: flex;
+      align-items: center;
       gap: 10px;
     }
-    button {
-      border: 1px solid var(--border);
-      background: #0f172a;
-      color: var(--text);
-      padding: 12px 14px;
-      border-radius: 10px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
+
+    .n2 {
+      font-size: 2rem;
+      font-weight: 900;
+      letter-spacing: -1px;
+      line-height: 1;
+      color: #f8fafc;
     }
-    button:active { transform: scale(0.99); }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-connect { flex: 1; background: var(--accent); color: #082f49; border-color: transparent; }
-    .grid {
+    .n2 sub {
+      font-size: 1.05rem;
+      font-weight: 800;
+      vertical-align: baseline;
+    }
+
+    .brand-title {
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      line-height: 1.15;
+      text-transform: uppercase;
+    }
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .status-pill {
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      background: #10171e;
+      color: var(--amber);
+      border: 1px solid #354756;
+      box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.8);
+    }
+    .status-pill.ok {
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.65);
+      box-shadow: 0 0 14px rgba(34, 197, 94, 0.35), inset 0 0 8px rgba(34, 197, 94, 0.25);
+    }
+
+    .conn-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
     }
-    .cmd-off { border-color: #64748b; }
-    .cmd-braze { border-color: var(--warn); }
-    .cmd-purge { border-color: var(--accent); }
-    .cmd-high { border-color: var(--err); }
-    .status-box {
-      background: #0f172a;
-      border: 1px solid var(--border);
+
+    .hw-btn {
+      padding: 12px 14px;
       border-radius: 10px;
-      padding: 12px;
+      border: 1px solid #4c6275;
+      background: linear-gradient(180deg, #3a4a59 0%, #202b35 52%, #151d24 100%);
+      color: #f1f5f9;
       font-size: 0.9rem;
-      display: grid;
-      gap: 4px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.22);
     }
-    .muted { color: var(--muted); font-size: 0.8rem; }
-    pre {
-      margin: 0;
-      background: #020617;
-      border: 1px solid var(--border);
+    .hw-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+    }
+    .hw-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .dial-face {
+      background: linear-gradient(180deg, #121920 0%, #0b1015 100%);
+      border: 1px solid #2c3b49;
+      border-radius: 16px;
+      padding: 16px 10px 14px;
+      box-shadow: inset 0 4px 16px rgba(0, 0, 0, 0.85);
+      display: grid;
+      gap: 10px;
+    }
+
+    .positions-top {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      text-align: center;
+      gap: 8px;
+    }
+
+    .positions-mid {
+      display: grid;
+      grid-template-columns: 92px 1fr 92px;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pos-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      padding: 6px 4px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .pos-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .pos-btn.active {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .pos-title {
+      font-size: 1.02rem;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+    }
+    .pos-cmd {
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .led {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1.5px solid #090d11;
+      background: #26313b;
+      margin-top: 2px;
+    }
+
+    .pos-braze .pos-title { color: #fbbf24; }
+    .pos-braze.active .led { background: #f59e0b; box-shadow: 0 0 12px #f59e0b; }
+
+    .pos-purge .pos-title { color: #38bdf8; }
+    .pos-purge.active .led { background: #38bdf8; box-shadow: 0 0 12px #38bdf8; }
+
+    .pos-off .pos-title { color: #e2e8f0; }
+    .pos-off.active .led { background: #cbd5e1; box-shadow: 0 0 12px #cbd5e1; }
+
+    .pos-high .pos-title { color: #f87171; }
+    .pos-high.active .led { background: #ef4444; box-shadow: 0 0 12px #ef4444; }
+
+    .knob-wrap {
+      position: relative;
+      width: 210px;
+      height: 210px;
+      margin: 0 auto;
+      display: grid;
+      place-items: center;
+    }
+
+    .scale-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .knob {
+      width: 146px;
+      height: 146px;
+      border-radius: 50%;
+      position: relative;
+      background:
+        repeating-conic-gradient(
+          from 0deg,
+          #5c6d7c 0deg 4deg,
+          #25313c 4deg 8deg
+        );
+      padding: 10px;
+      box-shadow:
+        0 12px 24px rgba(0, 0, 0, 0.85),
+        0 0 0 3px #10161c,
+        inset 0 2px 4px rgba(255, 255, 255, 0.25);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+
+    .knob-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #687988, #283541 68%, #151c23 100%);
+      border: 1px solid #8ea2b3;
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+
+    .knob-cap {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #d6c39c, #7b6848 72%, #3a2f1e 100%);
+      border: 1px solid #e7d8b9;
+      box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.45), 0 4px 10px rgba(0, 0, 0, 0.65);
+    }
+
+    .pointer {
+      position: absolute;
+      top: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 7px;
+      height: 30px;
+      border-radius: 4px;
+      background: #f8fafc;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.75);
+    }
+
+    .warning-plate {
+      margin: 4px auto 0;
+      width: fit-content;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid #485b6c;
+      background: rgba(20, 29, 38, 0.85);
+      color: #cbd5e1;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      line-height: 1.25;
+    }
+    .warn-tri {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1.5px solid #94a3b8;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 0.9rem;
+      flex-shrink: 0;
+    }
+
+    .lcd-box {
+      background: #07120c;
+      border: 2px solid #2b3c4a;
       border-radius: 10px;
-      padding: 12px;
-      height: 190px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--lcd);
+      font-size: 0.88rem;
+      letter-spacing: 0.04em;
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.9);
+      text-transform: uppercase;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .log {
+      margin: 0;
+      background: #050a10;
+      border: 1px solid #263442;
+      border-radius: 10px;
+      padding: 10px 12px;
+      height: 140px;
       overflow: auto;
-      font-size: 0.82rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
       line-height: 1.45;
       color: #cbd5e1;
       white-space: pre-wrap;
@@ -104,30 +366,80 @@
   </style>
 </head>
 <body>
-  <div class="app">
-    <div class="top">
-      <h1>N2 LoRa Regulator (BLE)</h1>
-      <span id="statusBadge" class="badge">DISCONNECTED</span>
+  <div class="panel">
+    <span class="screw tl"></span>
+    <span class="screw tr"></span>
+    <span class="screw bl"></span>
+    <span class="screw br"></span>
+
+    <div class="header">
+      <div class="brand">
+        <div class="n2">N<sub>2</sub></div>
+        <div>
+          <div class="brand-title">NITROGEN<br>REGULATOR CONTROL</div>
+          <div class="brand-sub">LoRa BLE Wireless Controller</div>
+        </div>
+      </div>
+      <div id="statusBadge" class="status-pill">DISCONNECTED</div>
     </div>
 
-    <div class="controls">
-      <button id="connectBtn" class="btn-connect">Connect</button>
-      <button id="disconnectBtn" disabled>Disconnect</button>
+    <div class="conn-row">
+      <button id="connectBtn" class="hw-btn">CONNECT</button>
+      <button id="disconnectBtn" class="hw-btn" disabled>DISCONNECT</button>
     </div>
 
-    <div class="grid">
-      <button class="cmd-btn cmd-off" data-cmd="0" disabled>0 - OFF</button>
-      <button class="cmd-btn cmd-braze" data-cmd="1" disabled>1 - BRAZE</button>
-      <button class="cmd-btn cmd-purge" data-cmd="2" disabled>2 - PURGE</button>
-      <button class="cmd-btn cmd-high" data-cmd="3" disabled>3 - HIGH</button>
+    <div class="dial-face">
+      <div class="positions-top">
+        <button class="pos-btn pos-braze" data-cmd="2" data-label="BRAZE" data-angle="-45" disabled>
+          <span class="pos-title">BRAZE</span>
+          <span class="pos-cmd">(cmd 2)</span>
+          <span class="led"></span>
+        </button>
+        <button class="pos-btn pos-purge" data-cmd="1" data-label="PURGE" data-angle="45" disabled>
+          <span class="pos-title">PURGE</span>
+          <span class="pos-cmd">(cmd 1)</span>
+          <span class="led"></span>
+        </button>
+      </div>
+
+      <div class="positions-mid">
+        <button class="pos-btn pos-off" data-cmd="3" data-label="OFF" data-angle="-135" disabled>
+          <span class="pos-title">OFF</span>
+          <span class="pos-cmd">(cmd 3)</span>
+          <span class="led"></span>
+        </button>
+
+        <div class="knob-wrap">
+          <svg class="scale-svg" viewBox="0 0 210 210">
+            <circle cx="105" cy="105" r="95" fill="none" stroke="#334555" stroke-width="2" stroke-dasharray="5 7" />
+            <path d="M 38 172 A 95 95 0 0 1 38 38" fill="none" stroke="#94a3b8" stroke-width="2.5" opacity="0.55" />
+            <path d="M 48 28 A 95 95 0 0 1 162 28" fill="none" stroke="#f59e0b" stroke-width="2.5" opacity="0.65" />
+            <path d="M 172 38 A 95 95 0 0 1 172 172" fill="none" stroke="#ef4444" stroke-width="2.5" opacity="0.65" />
+          </svg>
+          <div id="selectorKnob" class="knob" style="transform: rotate(-135deg);">
+            <div class="knob-inner">
+              <div class="pointer"></div>
+              <div class="knob-cap"></div>
+            </div>
+          </div>
+        </div>
+
+        <button class="pos-btn pos-high" data-cmd="0" data-label="HIGH" data-angle="135" disabled>
+          <span class="pos-title">HIGH</span>
+          <span class="pos-cmd">(cmd 0)</span>
+          <span class="led"></span>
+        </button>
+      </div>
+
+      <div class="warning-plate">
+        <div class="warn-tri">!</div>
+        <div>N<sub>2</sub> REGULATOR<br>PRESSURE CONTROL<br>- SELECT OPERATION</div>
+      </div>
     </div>
 
-    <div class="status-box">
-      <div>Last ACK / Reply: <strong id="lastReply">-</strong></div>
-      <div class="muted">Device: N2_LoRa_TX | Service: 6E400001-...</div>
-    </div>
-
-    <pre id="log"></pre>
+    <div id="lcdReply" class="lcd-box">LAST ACK / REPLY: -</div>
+    <div class="meta">Device: N2_LoRa_TX | Service: 6E400001-... (Inverted map)</div>
+    <pre id="log" class="log"></pre>
   </div>
 
   <script>
@@ -142,8 +454,9 @@
     const statusBadge = document.getElementById("statusBadge");
     const connectBtn = document.getElementById("connectBtn");
     const disconnectBtn = document.getElementById("disconnectBtn");
-    const cmdButtons = [...document.querySelectorAll(".cmd-btn")];
-    const lastReplyEl = document.getElementById("lastReply");
+    const posButtons = [...document.querySelectorAll(".pos-btn")];
+    const knobEl = document.getElementById("selectorKnob");
+    const lcdReplyEl = document.getElementById("lcdReply");
     const logEl = document.getElementById("log");
 
     function log(msg) {
@@ -157,14 +470,21 @@
       statusBadge.classList.toggle("ok", connected);
       connectBtn.disabled = connected;
       disconnectBtn.disabled = !connected;
-      cmdButtons.forEach(btn => { btn.disabled = !connected; });
+      posButtons.forEach(btn => { btn.disabled = !connected; });
+    }
+
+    function setActivePosition(cmd, angle) {
+      knobEl.style.transform = `rotate(${angle}deg)`;
+      posButtons.forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.cmd === String(cmd));
+      });
     }
 
     function handleNotification(event) {
       const decoder = new TextDecoder("utf-8");
       const text = decoder.decode(event.target.value).trim();
-      lastReplyEl.textContent = text;
-      log(`RX Notify: ${text}`);
+      lcdReplyEl.textContent = `LAST ACK / REPLY: ${text}`;
+      log(`RX Reply: ${text}`);
     }
 
     async function connectBle() {
@@ -173,7 +493,6 @@
           log("Web Bluetooth is not supported in this browser.");
           return;
         }
-
         log("Requesting BLE device...");
         device = await navigator.bluetooth.requestDevice({
           acceptAllDevices: true,
@@ -190,7 +509,6 @@
         log("Connecting to GATT server...");
         const server = await device.gatt.connect();
         const service = await server.getPrimaryService(SERVICE_UUID);
-
         rxChar = await service.getCharacteristic(RX_UUID);
         txChar = await service.getCharacteristic(TX_UUID);
 
@@ -198,7 +516,7 @@
         txChar.addEventListener("characteristicvaluechanged", handleNotification);
 
         setConnectedState(true);
-        log("Connected and notifications enabled.");
+        log("BLE Connected: N2_LoRa_TX");
       } catch (err) {
         log(`Connect error: ${err.message || err}`);
         setConnectedState(false);
@@ -215,20 +533,20 @@
       }
     }
 
-    async function sendCmd(cmd) {
+    async function sendCmd(cmd, label, angle) {
+      setActivePosition(cmd, angle);
       if (!rxChar) {
         log("Not connected.");
         return;
       }
       try {
-        const encoder = new TextEncoder();
-        const data = encoder.encode(cmd);
+        const data = new TextEncoder().encode(cmd);
         if (rxChar.properties.writeWithoutResponse) {
           await rxChar.writeValueWithoutResponse(data);
         } else {
           await rxChar.writeValue(data);
         }
-        log(`TX Cmd: ${cmd}`);
+        log(`TX Cmd Sent: ${label} (${cmd})`);
       } catch (err) {
         log(`Write error: ${err.message || err}`);
       }
@@ -236,9 +554,13 @@
 
     connectBtn.addEventListener("click", connectBle);
     disconnectBtn.addEventListener("click", disconnectBle);
-    cmdButtons.forEach(btn => {
-      btn.addEventListener("click", () => sendCmd(btn.dataset.cmd));
+    posButtons.forEach(btn => {
+      btn.addEventListener("click", () =>
+        sendCmd(btn.dataset.cmd, btn.dataset.label, btn.dataset.angle)
+      );
     });
+
+    setActivePosition("3", "-135");
   </script>
 </body>
 </html>
