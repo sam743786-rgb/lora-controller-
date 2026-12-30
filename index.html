@@ -3,20 +3,24 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>N2 LoRa Regulator — Halo Ring</title>
+  <title>N2 VN-500 Purge Controller</title>
   <style>
     :root {
-      --bg: #080c11;
-      --card: #101720;
-      --panel: #0b1017;
-      --border: #1e2b3a;
-      --text: #f1f5f9;
-      --muted: #8496aa;
-      --off: #cbd5e1;
-      --braze: #f59e0b;
-      --purge: #38bdf8;
-      --high: #ef4444;
+      --bg: #0b0d10;
+      --brass-1: #d4b97c;
+      --brass-2: #a9894b;
+      --brass-3: #6e562b;
+      --brass-dark: #2c2416;
+      --white-cap-1: #ffffff;
+      --white-cap-2: #d8dee6;
+      --text: #f3f0e8;
+      --muted: #b0a48a;
+      --blue-core: #0a3c66;
+      --blue-edge: #04192c;
       --ok: #22c55e;
+      --amber: #f59e0b;
+      --cyan: #38bdf8;
+      --red: #ef4444;
     }
 
     * {
@@ -29,67 +33,61 @@
     body {
       margin: 0;
       min-height: 100vh;
-      background: radial-gradient(circle at 50% 0%, #15202d 0%, var(--bg) 70%);
+      background: radial-gradient(circle at 50% 0%, #1c1914 0%, var(--bg) 72%);
       color: var(--text);
       display: flex;
       justify-content: center;
       align-items: flex-start;
-      padding: 16px;
+      padding: 14px;
     }
 
     .app {
       width: 100%;
       max-width: 440px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      padding: 18px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
-      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
+      gap: 14px;
     }
 
+    /* Header */
     .header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
+      padding: 2px 4px;
     }
 
-    .title-wrap {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    h1 {
+    .title-wrap h1 {
       margin: 0;
-      font-size: 1.15rem;
+      font-size: 1.08rem;
       font-weight: 800;
       letter-spacing: 0.03em;
+      color: #e9d4a6;
     }
-
-    .sub {
+    .title-wrap sub {
+      font-size: 0.72rem;
+      vertical-align: baseline;
+    }
+    .title-wrap p {
+      margin: 2px 0 0;
       font-size: 0.72rem;
       color: var(--muted);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
     }
 
     .badge {
-      padding: 5px 11px;
+      padding: 6px 12px;
       border-radius: 999px;
-      font-size: 0.74rem;
-      font-weight: 700;
-      background: #0d131b;
-      border: 1px solid var(--border);
-      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      background: #14120e;
+      border: 1px solid #4a3d24;
+      color: #d6c59a;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: all 0.2s ease;
+      white-space: nowrap;
     }
     .badge::before {
       content: "";
@@ -100,15 +98,16 @@
     }
     .badge.ok {
       color: #86efac;
-      border-color: rgba(34, 197, 94, 0.45);
-      background: rgba(34, 197, 94, 0.1);
+      border-color: rgba(34, 197, 94, 0.55);
+      background: rgba(20, 83, 45, 0.35);
     }
     .badge.err {
       color: #fca5a5;
-      border-color: rgba(239, 68, 68, 0.55);
-      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.75);
+      background: rgba(127, 29, 29, 0.45);
     }
 
+    /* Connect Buttons */
     .conn-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -116,253 +115,309 @@
     }
 
     .btn-conn {
-      padding: 12px;
-      border-radius: 13px;
-      border: 1px solid var(--border);
-      background: #0c1219;
-      color: var(--text);
-      font-size: 0.82rem;
-      font-weight: 700;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1.5px solid #8a7040;
+      background: linear-gradient(180deg, #3c3323 0%, #241e15 100%);
+      color: #f3e4be;
+      font-size: 0.84rem;
+      font-weight: 800;
       letter-spacing: 0.06em;
       cursor: pointer;
-      transition: all 0.16s ease;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 10px rgba(0, 0, 0, 0.45);
+    }
+    .btn-conn.disc {
+      background: linear-gradient(180deg, #542214 0%, #2c120b 100%);
+      border-color: #8f4731;
+      color: #ffd8cb;
     }
     .btn-conn:active:not(:disabled) { transform: scale(0.98); }
-    .btn-conn:disabled { opacity: 0.38; cursor: not-allowed; }
-    .btn-conn.disconnect-ready {
-      border-color: rgba(239, 68, 68, 0.4);
-      color: #fecaca;
-      background: rgba(239, 68, 68, 0.08);
+    .btn-conn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    /* Regulator Assembly */
+    .regulator {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      padding-top: 6px;
     }
 
-    /* Halo Stage */
-    .stage {
+    /* White Selector Cap */
+    .white-cap {
+      width: 92%;
+      max-width: 340px;
+      background: linear-gradient(180deg, var(--white-cap-1) 0%, var(--white-cap-2) 82%, #b7c0cc 100%);
+      border-radius: 36px 36px 10px 10px;
+      padding: 14px 8px 10px;
+      box-shadow:
+        0 8px 20px rgba(0, 0, 0, 0.6),
+        inset 0 -3px 6px rgba(0, 0, 0, 0.18),
+        inset 0 2px 3px rgba(255, 255, 255, 0.9);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
       position: relative;
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      max-width: 360px;
-      margin: 0 auto;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 20px;
+      z-index: 3;
+      margin-bottom: -10px;
+    }
+
+    .cap-btn {
+      background: transparent;
+      border: 1.5px solid transparent;
+      border-radius: 10px;
+      padding: 6px 2px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+      color: #1f2937;
+      transition: all 0.16s ease;
+    }
+    .cap-btn:disabled { opacity: 0.48; cursor: not-allowed; }
+    .cap-btn .lbl {
+      font-size: 0.88rem;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+    }
+    .cap-btn .cmd {
+      font-size: 0.66rem;
+      color: #4b5563;
+      font-weight: 700;
+    }
+    .cap-btn .tick {
+      width: 3px;
+      height: 8px;
+      border-radius: 2px;
+      background: #475569;
+      margin-top: 2px;
+    }
+    .cap-btn.active {
+      background: rgba(15, 23, 42, 0.08);
+      border-color: rgba(15, 23, 42, 0.25);
+    }
+    .cap-btn.active[data-cmd="3"] .tick { background: #334155; }
+    .cap-btn.active[data-cmd="2"] .tick { background: #d97706; box-shadow: 0 0 8px #f59e0b; }
+    .cap-btn.active[data-cmd="1"] .tick { background: #0284c7; box-shadow: 0 0 8px #38bdf8; }
+    .cap-btn.active[data-cmd="0"] .tick { background: #dc2626; box-shadow: 0 0 8px #ef4444; }
+
+    /* Brass Body */
+    .brass-body {
+      width: 96%;
+      max-width: 356px;
+      background: linear-gradient(135deg, #dfca96 0%, var(--brass-2) 48%, var(--brass-3) 100%);
+      border-radius: 22px;
+      padding: 20px 16px 18px;
+      box-shadow:
+        0 18px 40px rgba(0, 0, 0, 0.72),
+        inset 0 2px 3px rgba(255, 245, 215, 0.55),
+        inset 0 -5px 12px rgba(45, 32, 10, 0.55);
+      border: 1.5px solid #e3cf9d;
       display: grid;
       place-items: center;
-      overflow: hidden;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      position: relative;
+      z-index: 2;
     }
 
-    .stage.error {
-      border-color: rgba(239, 68, 68, 0.8);
-      box-shadow: 0 0 24px rgba(239, 68, 68, 0.25);
+    /* Indicator LED above glass */
+    .brass-led {
+      position: absolute;
+      top: 8px;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #3a3020;
+      border: 1.5px solid #1e180f;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.7);
+      transition: all 0.25s ease;
+    }
+    .brass-led.pending { background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+    .brass-led.ok { background: var(--ok); box-shadow: 0 0 12px var(--ok); }
+    .brass-led.err { background: var(--red); box-shadow: 0 0 14px var(--red); }
+
+    /* Blue Flow Dial */
+    .flow-dial {
+      width: 248px;
+      height: 248px;
+      border-radius: 50%;
+      position: relative;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #16609e 0%, var(--blue-core) 52%, var(--blue-edge) 100%);
+      border: 7px solid #2b2720;
+      box-shadow:
+        0 0 0 3px #c5a86b,
+        inset 0 0 28px rgba(0, 0, 0, 0.72),
+        inset 0 0 18px rgba(56, 189, 248, 0.25);
+      display: grid;
+      place-items: center;
+      transition: box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+
+    .flow-dial.error {
+      border-color: #7f1d1d;
+      box-shadow:
+        0 0 0 3px #ef4444,
+        0 0 28px rgba(239, 68, 68, 0.55),
+        inset 0 0 26px rgba(239, 68, 68, 0.45);
       animation: shake 0.32s ease;
     }
 
-    .halo-svg {
+    /* Animated Gas Swirl Layers */
+    .gas-layer {
       position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
+      inset: -35%;
+      border-radius: 50%;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.45s ease;
+      background:
+        radial-gradient(ellipse at 32% 40%, rgba(125, 211, 252, 0.55) 0%, transparent 48%),
+        radial-gradient(ellipse at 70% 62%, rgba(56, 189, 248, 0.5) 0%, transparent 45%),
+        conic-gradient(from 0deg, transparent 0deg, rgba(186, 230, 253, 0.28) 65deg, transparent 140deg, rgba(56, 189, 248, 0.32) 230deg, transparent 320deg);
+      filter: blur(8px);
+    }
+
+    .flow-dial.flowing .gas-layer {
+      opacity: 0.92;
+      animation: swirl var(--swirl-speed, 5s) linear infinite;
+    }
+    .flow-dial.pending .gas-layer {
+      opacity: 0.45;
+      animation: swirl 2.4s linear infinite;
+    }
+    .flow-dial.error .gas-layer {
+      opacity: 0.35;
+      background:
+        radial-gradient(ellipse at 50% 50%, rgba(239, 68, 68, 0.55) 0%, transparent 65%);
+      animation: none;
+    }
+
+    @keyframes swirl {
+      from { transform: rotate(0deg) scale(1); }
+      50%  { transform: rotate(180deg) scale(1.06); }
+      to   { transform: rotate(360deg) scale(1); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    /* Dial Overlay Info */
+    .dial-ring {
+      position: absolute;
+      inset: 12px;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(186, 230, 253, 0.32);
       pointer-events: none;
     }
 
-    .halo-track {
-      fill: none;
-      stroke: #1b2736;
-      stroke-width: 3;
-    }
-
-    .halo-arc {
-      fill: none;
-      stroke: var(--off);
-      stroke-width: 3.5;
-      stroke-linecap: round;
-      stroke-dasharray: 125 628;
-      transform-origin: 180px 180px;
-      transition: stroke 0.25s ease, filter 0.25s ease;
-      filter: drop-shadow(0 0 6px currentColor);
-    }
-
-    .stage.pending .halo-arc {
-      stroke-dasharray: 150 628;
-      animation: orbit 1.1s linear infinite;
-    }
-
-    .stage.error .halo-arc {
-      stroke: var(--high) !important;
-      stroke-dasharray: 628 628;
-      animation: faultPulse 0.85s ease-in-out infinite alternate;
-    }
-
-    @keyframes orbit {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-    @keyframes faultPulse {
-      from { opacity: 0.35; }
-      to { opacity: 1; }
-    }
-    @keyframes shake {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-5px); }
-      75% { transform: translateX(5px); }
-    }
-
-    /* Center Hub */
-    .hub {
+    .dial-content {
       position: relative;
       z-index: 2;
-      width: 118px;
-      height: 118px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, #1c2938, #0b1017 75%);
-      border: 1px solid #28384c;
+      text-align: center;
+      padding: 14px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      gap: 2px;
-      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.75);
+      gap: 4px;
     }
 
-    .hub-needle {
-      position: absolute;
-      top: 8px;
-      width: 3px;
-      height: 18px;
+    .dial-kicker {
+      font-size: 0.68rem;
+      letter-spacing: 0.14em;
+      color: #bae6fd;
+      opacity: 0.85;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .dial-state {
+      font-size: 1.48rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      text-shadow: 0 0 14px rgba(56, 189, 248, 0.65);
+    }
+
+    .dial-sub {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #e0f2fe;
+      background: rgba(4, 25, 44, 0.65);
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      padding: 3px 10px;
       border-radius: 999px;
-      background: var(--off);
-      transform-origin: 50% 51px;
-      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
     }
 
-    .hub-label {
-      font-size: 0.65rem;
-      color: var(--muted);
+    .dial-foot {
+      font-size: 0.64rem;
       letter-spacing: 0.1em;
+      color: rgba(224, 242, 254, 0.72);
+      margin-top: 8px;
       text-transform: uppercase;
     }
 
-    .hub-rssi {
-      font-size: 0.96rem;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-      color: var(--text);
-    }
-
-    .hub-dev {
-      font-size: 0.64rem;
-      color: var(--muted);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    }
-
-    /* Mode Nodes */
-    .node {
-      position: absolute;
-      z-index: 3;
-      width: 82px;
-      height: 82px;
-      border-radius: 50%;
-      background: #0d141d;
-      border: 1.5px solid #253446;
-      color: var(--text);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 1px;
-      cursor: pointer;
-      transform: translate(-50%, -50%);
-      transition: all 0.2s ease;
-    }
-    .node:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-    .node:active:not(:disabled) {
-      transform: translate(-50%, -50%) scale(0.95);
-    }
-
-    .node-name {
+    /* ACK Status Bar */
+    .ack-bar {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1.5px solid #6b5832;
+      background: linear-gradient(180deg, #1b1812 0%, #100e0a 100%);
+      color: #e8dec5;
       font-size: 0.82rem;
       font-weight: 800;
-      letter-spacing: 0.04em;
-    }
-    .node-cmd {
-      font-size: 0.66rem;
-      color: var(--muted);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    }
-
-    /* Positions around 360x360 stage */
-    .node-off   { left: 23%; top: 36%; --c: var(--off); }
-    .node-braze { left: 50%; top: 16%; --c: var(--braze); }
-    .node-purge { left: 82%; top: 50%; --c: var(--purge); }
-    .node-high  { left: 50%; top: 84%; --c: var(--high); }
-
-    .node.active {
-      border-color: var(--c);
-      box-shadow: 0 0 18px color-mix(in srgb, var(--c) 45%, transparent);
-      background: color-mix(in srgb, var(--c) 12%, #0d141d);
-    }
-    .node.active .node-name { color: var(--c); }
-
-    .node.fault {
-      border-color: var(--high) !important;
-      box-shadow: 0 0 20px rgba(239, 68, 68, 0.55) !important;
-      animation: shake 0.3s ease;
-    }
-
-    /* Status & Log */
-    .status-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .chip {
-      flex: 1 1 auto;
-      padding: 9px 12px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: #0b1017;
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: var(--muted);
+      letter-spacing: 0.03em;
       display: flex;
       align-items: center;
-      justify-content: center;
-      gap: 6px;
+      gap: 8px;
       transition: all 0.2s ease;
     }
-    .chip.ok {
-      color: #86efac;
-      border-color: rgba(34, 197, 94, 0.45);
-      background: rgba(34, 197, 94, 0.08);
+    .ack-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #64748b;
+      flex-shrink: 0;
     }
-    .chip.pending {
+    .ack-bar.pending {
+      border-color: rgba(245, 158, 11, 0.8);
       color: #fde68a;
-      border-color: rgba(245, 158, 11, 0.5);
-      background: rgba(245, 158, 11, 0.09);
     }
-    .chip.err {
-      color: #fca5a5;
-      border-color: rgba(239, 68, 68, 0.65);
-      background: rgba(239, 68, 68, 0.14);
+    .ack-bar.pending .ack-dot { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+
+    .ack-bar.ok {
+      border-color: rgba(34, 197, 94, 0.75);
+      background: linear-gradient(180deg, #143622 0%, #0b1c12 100%);
+      color: #bbf7d0;
+    }
+    .ack-bar.ok .ack-dot { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+
+    .ack-bar.err {
+      border-color: var(--red);
+      background: linear-gradient(180deg, #4b1515 0%, #240a0a 100%);
+      color: #fecaca;
       animation: shake 0.3s ease;
     }
+    .ack-bar.err .ack-dot { background: var(--red); box-shadow: 0 0 10px var(--red); }
 
+    /* Log */
     .log {
       margin: 0;
-      background: #06090e;
-      border: 1px solid var(--border);
-      border-radius: 12px;
+      background: #0c0b09;
+      border: 1.5px solid #57482a;
+      border-radius: 10px;
       padding: 10px 12px;
-      height: 115px;
+      height: 112px;
       overflow-y: auto;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.74rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.75rem;
       line-height: 1.45;
-      color: #9fb0c2;
+      color: #d6c8a8;
       white-space: pre-wrap;
       word-break: break-word;
     }
@@ -372,54 +427,59 @@
   <div class="app">
     <div class="header">
       <div class="title-wrap">
-        <h1>N2 REGULATOR</h1>
-        <span class="sub">LoRa / BLE</span>
+        <h1>N<sub>2</sub> VN-500 PURGE CONTROLLER</h1>
+        <p>LoRa BLE Wireless Regulator</p>
       </div>
       <div id="statusBadge" class="badge">DISCONNECTED</div>
     </div>
 
     <div class="conn-row">
       <button id="connectBtn" class="btn-conn">CONNECT</button>
-      <button id="disconnectBtn" class="btn-conn" disabled>DISCONNECT</button>
+      <button id="disconnectBtn" class="btn-conn disc" disabled>DISCONNECT</button>
     </div>
 
-    <div id="stage" class="stage">
-      <svg class="halo-svg" viewBox="0 0 360 360">
-        <circle class="halo-track" cx="180" cy="180" r="100" />
-        <circle id="haloArc" class="halo-arc" cx="180" cy="180" r="100" />
-      </svg>
+    <div class="regulator">
+      <div class="white-cap">
+        <button class="cap-btn active" data-cmd="3" data-label="OFF" data-speed="0" disabled>
+          <span class="lbl">OFF</span>
+          <span class="cmd">(cmd 3)</span>
+          <span class="tick"></span>
+        </button>
+        <button class="cap-btn" data-cmd="2" data-label="BRAZE" data-speed="7s" disabled>
+          <span class="lbl">BRZ</span>
+          <span class="cmd">(cmd 2)</span>
+          <span class="tick"></span>
+        </button>
+        <button class="cap-btn" data-cmd="1" data-label="PURGE" data-speed="3.5s" disabled>
+          <span class="lbl">PURGE</span>
+          <span class="cmd">(cmd 1)</span>
+          <span class="tick"></span>
+        </button>
+        <button class="cap-btn" data-cmd="0" data-label="HIGH" data-speed="1.8s" disabled>
+          <span class="lbl">HIGH</span>
+          <span class="cmd">(cmd 0)</span>
+          <span class="tick"></span>
+        </button>
+      </div>
 
-      <button class="node node-off active" data-cmd="3" data-label="OFF" data-angle="-120" data-color="#cbd5e1" disabled>
-        <span class="node-name">OFF</span>
-        <span class="node-cmd">cmd 3</span>
-      </button>
-
-      <button class="node node-braze" data-cmd="2" data-label="BRAZE" data-angle="0" data-color="#f59e0b" disabled>
-        <span class="node-name">BRAZE</span>
-        <span class="node-cmd">cmd 2</span>
-      </button>
-
-      <button class="node node-purge" data-cmd="1" data-label="PURGE" data-angle="90" data-color="#38bdf8" disabled>
-        <span class="node-name">PURGE</span>
-        <span class="node-cmd">cmd 1</span>
-      </button>
-
-      <button class="node node-high" data-cmd="0" data-label="HIGH" data-angle="180" data-color="#ef4444" disabled>
-        <span class="node-name">HIGH</span>
-        <span class="node-cmd">cmd 0</span>
-      </button>
-
-      <div class="hub">
-        <div id="hubNeedle" class="hub-needle" style="transform: rotate(-120deg);"></div>
-        <span class="hub-label">RSSI</span>
-        <span id="rssiValue" class="hub-rssi">- dBm</span>
-        <span class="hub-dev">N2_LoRa_TX</span>
+      <div class="brass-body">
+        <div id="brassLed" class="brass-led"></div>
+        <div id="flowDial" class="flow-dial">
+          <div id="gasLayer" class="gas-layer"></div>
+          <div class="dial-ring"></div>
+          <div class="dial-content">
+            <span class="dial-kicker">STATUS</span>
+            <span id="dialState" class="dial-state">STANDBY</span>
+            <span id="dialSub" class="dial-sub">RSSI: - dBm</span>
+            <span class="dial-foot">VN-500 • N2 FLOW</span>
+          </div>
+        </div>
       </div>
     </div>
 
-    <div class="status-row">
-      <div id="ackChip" class="chip">IDLE • READY</div>
-      <div id="pendingChip" class="chip">ACK: -</div>
+    <div id="ackBar" class="ack-bar">
+      <span class="ack-dot"></span>
+      <span id="ackText">READY • CONNECT TO N2_LoRa_TX</span>
     </div>
 
     <pre id="log" class="log"></pre>
@@ -435,19 +495,19 @@
     let rxChar = null;
     let txChar = null;
     let ackTimer = null;
-    let pendingNode = null;
-    let activeCmd = "3";
+    let pendingCmd = null;
 
     const statusBadge = document.getElementById("statusBadge");
     const connectBtn = document.getElementById("connectBtn");
     const disconnectBtn = document.getElementById("disconnectBtn");
-    const stage = document.getElementById("stage");
-    const haloArc = document.getElementById("haloArc");
-    const hubNeedle = document.getElementById("hubNeedle");
-    const rssiValue = document.getElementById("rssiValue");
-    const nodes = [...document.querySelectorAll(".node")];
-    const ackChip = document.getElementById("ackChip");
-    const pendingChip = document.getElementById("pendingChip");
+    const capButtons = [...document.querySelectorAll(".cap-btn")];
+    const brassLed = document.getElementById("brassLed");
+    const flowDial = document.getElementById("flowDial");
+    const gasLayer = document.getElementById("gasLayer");
+    const dialState = document.getElementById("dialState");
+    const dialSub = document.getElementById("dialSub");
+    const ackBar = document.getElementById("ackBar");
+    const ackText = document.getElementById("ackText");
     const logEl = document.getElementById("log");
 
     function log(msg) {
@@ -456,23 +516,34 @@
       logEl.scrollTop = logEl.scrollHeight;
     }
 
-    function clearFaultVisuals() {
-      stage.classList.remove("error");
-      nodes.forEach(n => n.classList.remove("fault"));
-    }
-
     function clearAckTimer() {
       if (ackTimer) {
         clearTimeout(ackTimer);
         ackTimer = null;
       }
-      pendingNode = null;
-      stage.classList.remove("pending");
     }
 
-    function setChip(el, mode, text) {
-      el.className = "chip" + (mode ? ` ${mode}` : "");
-      el.textContent = text;
+    function setVisualStatus(mode, barMessage, centerTitle) {
+      ackBar.className = "ack-bar" + (mode ? ` ${mode}` : "");
+      ackText.textContent = barMessage;
+      brassLed.className = "brass-led" + (mode ? ` ${mode}` : "");
+      flowDial.classList.remove("pending", "error");
+
+      if (mode === "pending") flowDial.classList.add("pending");
+      if (mode === "err") {
+        flowDial.classList.add("error");
+        flowDial.classList.remove("flowing");
+      }
+      if (centerTitle) dialState.textContent = centerTitle;
+    }
+
+    function setFlowVisual(label, speed) {
+      if (label === "OFF" || !speed || speed === "0") {
+        flowDial.classList.remove("flowing");
+      } else {
+        gasLayer.style.setProperty("--swirl-speed", speed);
+        flowDial.classList.add("flowing");
+      }
     }
 
     function setConnectedState(connected, isError = false) {
@@ -480,55 +551,55 @@
       statusBadge.className = "badge " + (connected ? "ok" : (isError ? "err" : ""));
       connectBtn.disabled = connected;
       disconnectBtn.disabled = !connected;
-      disconnectBtn.classList.toggle("disconnect-ready", connected);
-      nodes.forEach(n => { n.disabled = !connected; });
-      if (!connected) rssiValue.textContent = "- dBm";
+      capButtons.forEach(btn => { btn.disabled = !connected; });
+      if (!connected) {
+        flowDial.classList.remove("flowing");
+        dialSub.textContent = "RSSI: - dBm";
+      }
     }
 
-    function applyNodeVisual(node) {
-      const angle = Number(node.dataset.angle || 0);
-      const color = node.dataset.color || "#cbd5e1";
-      nodes.forEach(n => n.classList.toggle("active", n === node));
-      hubNeedle.style.transform = `rotate(${angle}deg)`;
-      hubNeedle.style.background = color;
-      haloArc.style.stroke = color;
-      haloArc.style.transform = `rotate(${angle - 35}deg)`;
+    function markActiveButton(cmd) {
+      capButtons.forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.cmd === String(cmd));
+      });
     }
 
     function handleNotification(event) {
       const text = new TextDecoder("utf-8").decode(event.target.value).trim();
-      const targetNode = pendingNode;
+      const current = pendingCmd;
       clearAckTimer();
+      pendingCmd = null;
       log(`RX ACK: ${text}`);
 
       const rssiMatch = text.match(/RSSI[=:\s]*(-?\d+)/i);
-      if (rssiMatch) rssiValue.textContent = `${rssiMatch[1]} dBm`;
+      if (rssiMatch) dialSub.textContent = `RSSI: ${rssiMatch[1]} dBm`;
 
       const isFault = /err|fail|no_ack|nack|timeout/i.test(text);
       if (isFault) {
-        clearFaultVisuals();
-        stage.classList.add("error");
-        if (targetNode) targetNode.classList.add("fault");
         setConnectedState(true, true);
-        setChip(ackChip, "err", `FAULT: ${text}`);
-        setChip(pendingChip, "err", "REJECTED");
+        setVisualStatus("err", `FAULT • ${text}`, "NO FLOW / ERR");
       } else {
-        clearFaultVisuals();
         setConnectedState(true, false);
-        setChip(ackChip, "ok", `ACK CONFIRMED • ${text}`);
-        setChip(pendingChip, "ok", "OK");
+        const label = current ? current.label : "ACTIVE";
+        const speed = current ? current.speed : "4s";
+        setFlowVisual(label, speed);
+        setVisualStatus(
+          "ok",
+          `✓ ACK CONFIRMED • ${text}`,
+          label === "OFF" ? "OFF / CLOSED" : "FLOW ACTIVE"
+        );
+        if (label !== "OFF") log(`N2 ${label} FLOW ACTIVE`);
       }
     }
 
     async function connectBle() {
       try {
         if (!navigator.bluetooth) {
-          setChip(ackChip, "err", "WEB BLUETOOTH UNSUPPORTED");
+          setVisualStatus("err", "WEB BLUETOOTH UNSUPPORTED", "NO BLE");
           log("Web Bluetooth is not supported in this browser.");
           return;
         }
-        clearFaultVisuals();
-        setChip(pendingChip, "pending", "SCANNING...");
+        setVisualStatus("pending", "SCANNING FOR N2_LoRa_TX...", "SCANNING");
         log("Requesting BLE device...");
 
         device = await navigator.bluetooth.requestDevice({
@@ -538,12 +609,11 @@
 
         device.addEventListener("gattserverdisconnected", () => {
           clearAckTimer();
+          pendingCmd = null;
           rxChar = null;
           txChar = null;
           setConnectedState(false, true);
-          stage.classList.add("error");
-          setChip(ackChip, "err", "LINK LOST");
-          setChip(pendingChip, "err", "DISCONNECTED");
+          setVisualStatus("err", "LINK LOST • DISCONNECTED", "OFFLINE");
           log("Device disconnected.");
         });
 
@@ -556,23 +626,20 @@
         txChar.addEventListener("characteristicvaluechanged", handleNotification);
 
         setConnectedState(true, false);
-        setChip(ackChip, "ok", "CONNECTED • READY");
-        setChip(pendingChip, "", "ACK: -");
+        setVisualStatus("ok", "CONNECTED • SELECT MODE", "READY");
         log("Connected to N2_LoRa_TX");
       } catch (err) {
         clearAckTimer();
         const msg = err.message || String(err);
         setConnectedState(false, true);
-        stage.classList.add("error");
-        setChip(ackChip, "err", "CONNECT FAILED");
-        setChip(pendingChip, "err", msg.slice(0, 22));
+        setVisualStatus("err", `CONNECT FAILED • ${msg.slice(0, 26)}`, "CONN ERR");
         log(`Connect error: ${msg}`);
       }
     }
 
     async function disconnectBle() {
       clearAckTimer();
-      clearFaultVisuals();
+      pendingCmd = null;
       try {
         if (device && device.gatt.connected) {
           device.gatt.disconnect();
@@ -581,34 +648,29 @@
         log(`Disconnect error: ${err.message}`);
       }
       setConnectedState(false, false);
-      setChip(ackChip, "", "IDLE • READY");
-      setChip(pendingChip, "", "ACK: -");
+      setVisualStatus("", "DISCONNECTED BY OPERATOR", "STANDBY");
     }
 
-    async function sendCmd(node) {
+    async function sendCmd(btn) {
       if (!rxChar) return;
       clearAckTimer();
-      clearFaultVisuals();
 
-      const cmd = node.dataset.cmd;
-      const label = node.dataset.label;
-      activeCmd = cmd;
-      pendingNode = node;
+      const cmd = btn.dataset.cmd;
+      const label = btn.dataset.label;
+      const speed = btn.dataset.speed;
+      pendingCmd = { cmd, label, speed };
 
-      applyNodeVisual(node);
-      stage.classList.add("pending");
-      setChip(ackChip, "pending", `SENDING ${label} (cmd ${cmd})`);
-      setChip(pendingChip, "pending", "WAITING ACK...");
+      markActiveButton(cmd);
+      flowDial.classList.remove("flowing");
+      setVisualStatus("pending", `SENDING ${label} (cmd ${cmd})...`, "SENDING...");
 
       ackTimer = setTimeout(() => {
-        const failedNode = pendingNode;
-        clearAckTimer();
-        stage.classList.add("error");
-        if (failedNode) failedNode.classList.add("fault");
+        if (!pendingCmd) return;
+        const failed = pendingCmd;
+        pendingCmd = null;
         setConnectedState(true, true);
-        setChip(ackChip, "err", `NO ACK • ${label} (cmd ${cmd})`);
-        setChip(pendingChip, "err", "TIMEOUT");
-        log(`ERROR: ACK timeout for ${label} (cmd ${cmd})`);
+        setVisualStatus("err", `NO ACK • ${failed.label} (cmd ${failed.cmd})`, "NO ACK");
+        log(`ERROR: ACK timeout for ${failed.label} (${failed.cmd})`);
       }, ACK_TIMEOUT_MS);
 
       try {
@@ -618,28 +680,23 @@
         } else {
           await rxChar.writeValue(data);
         }
-        log(`TX: ${label} -> "${cmd}"`);
+        log(`TX: ${label} (cmd ${cmd}) -> sent`);
       } catch (err) {
-        const msg = err.message || String(err);
         clearAckTimer();
-        stage.classList.add("error");
-        node.classList.add("fault");
+        pendingCmd = null;
         setConnectedState(true, true);
-        setChip(ackChip, "err", `WRITE FAILED • ${label}`);
-        setChip(pendingChip, "err", "ERR");
-        log(`Write error: ${msg}`);
+        setVisualStatus("err", `WRITE FAILED • ${label}`, "WRITE ERR");
+        log(`Write error: ${err.message || err}`);
       }
     }
 
     connectBtn.addEventListener("click", connectBle);
     disconnectBtn.addEventListener("click", disconnectBle);
-    nodes.forEach(node => {
-      node.addEventListener("click", () => {
-        if (!node.disabled) sendCmd(node);
+    capButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (!btn.disabled) sendCmd(btn);
       });
     });
-
-    applyNodeVisual(nodes[0]);
   </script>
 </body>
 </html>
