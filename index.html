@@ -3,18 +3,20 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>N2 VN-500 Top-Down Regulator</title>
+  <title>N2 VN-500 Purge Controller</title>
   <style>
     :root {
-      --bg: #090c10;
-      --brass-hi: #e8d39e;
-      --brass-mid: #b2914f;
-      --brass-lo: #523e1b;
-      --text: #f3f0e8;
-      --muted: #b0a48a;
+      --bg: #070b10;
+      --panel: #0f161f;
+      --border: #263648;
+      --brass: #c8ad72;
+      --brass-dark: #6b5830;
+      --text: #eef5fc;
+      --muted: #8ea3b8;
+      --cyan: #38bdf8;
+      --cyan-hi: #bae6fd;
       --ok: #22c55e;
       --amber: #f59e0b;
-      --cyan: #38bdf8;
       --red: #ef4444;
     }
 
@@ -28,7 +30,7 @@
     body {
       margin: 0;
       min-height: 100vh;
-      background: radial-gradient(circle at 50% 0%, #1a1712 0%, var(--bg) 75%);
+      background: radial-gradient(circle at 50% 0%, #132130 0%, var(--bg) 72%);
       color: var(--text);
       display: flex;
       justify-content: center;
@@ -41,49 +43,66 @@
       max-width: 440px;
       display: flex;
       flex-direction: column;
-      gap: 13px;
+      gap: 12px;
     }
 
     /* Header */
     .header {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
       gap: 10px;
-      padding: 2px 4px;
+      padding: 2px 2px 0;
     }
 
     .title-wrap h1 {
       margin: 0;
       font-size: 1.08rem;
       font-weight: 800;
-      letter-spacing: 0.03em;
-      color: #ebd6a6;
+      letter-spacing: 0.04em;
+      line-height: 1.15;
     }
+    .title-wrap sub { font-size: 0.7rem; vertical-align: baseline; }
     .title-wrap p {
-      margin: 2px 0 0;
-      font-size: 0.72rem;
+      margin: 3px 0 0;
+      font-size: 0.7rem;
       color: var(--muted);
     }
 
     .badge {
-      padding: 6px 12px;
+      padding: 6px 11px;
       border-radius: 999px;
-      font-size: 0.72rem;
+      font-size: 0.68rem;
       font-weight: 800;
-      background: #14120e;
-      border: 1px solid #4a3d24;
-      color: #d6c59a;
+      letter-spacing: 0.05em;
+      background: #0d141c;
+      border: 1px solid #2b4358;
+      color: var(--muted);
       display: inline-flex;
       align-items: center;
       gap: 6px;
       white-space: nowrap;
     }
-    .badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-    .badge.ok { color: #86efac; border-color: rgba(34, 197, 94, 0.55); background: rgba(20, 83, 45, 0.35); }
-    .badge.err { color: #fca5a5; border-color: rgba(239, 68, 68, 0.75); background: rgba(127, 29, 29, 0.45); }
+    .badge::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .badge.ok {
+      color: #7dd3fc;
+      border-color: rgba(56, 189, 248, 0.55);
+      background: rgba(14, 165, 233, 0.14);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.2);
+    }
+    .badge.err {
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.65);
+      background: rgba(127, 29, 29, 0.35);
+    }
 
-    /* Connection buttons */
+    /* Connect Row */
     .conn-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -91,185 +110,235 @@
     }
 
     .btn-conn {
-      padding: 11px 12px;
+      padding: 10px 12px;
       border-radius: 10px;
-      border: 1.5px solid #8a7040;
-      background: linear-gradient(180deg, #3c3323 0%, #241e15 100%);
-      color: #f3e4be;
-      font-size: 0.84rem;
+      border: 1px solid #355069;
+      background: linear-gradient(180deg, #1b2836 0%, #101822 100%);
+      color: #e2eef8;
+      font-size: 0.8rem;
       font-weight: 800;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.08em;
       cursor: pointer;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 10px rgba(0, 0, 0, 0.45);
     }
     .btn-conn.disc {
-      background: linear-gradient(180deg, #542214 0%, #2c120b 100%);
-      border-color: #8f4731;
-      color: #ffd8cb;
+      border-color: rgba(239, 68, 68, 0.5);
+      background: linear-gradient(180deg, #3a191e 0%, #1f0e11 100%);
+      color: #fecaca;
     }
-    .btn-conn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn-conn:disabled { opacity: 0.38; cursor: not-allowed; }
+    .btn-conn:active:not(:disabled) { transform: scale(0.98); }
 
-    /* Top-Down Brass Body */
-    .brass-housing {
+    /* Upper Rotary Mode Selector */
+    .selector-zone {
+      position: relative;
       width: 100%;
-      aspect-ratio: 1 / 1;
-      max-width: 370px;
+      max-width: 360px;
+      height: 196px;
       margin: 0 auto;
+      display: grid;
+      place-items: center;
+    }
+
+    .dial-outer {
+      width: 158px;
+      height: 158px;
       border-radius: 50%;
-      background: radial-gradient(circle at 45% 45%, var(--brass-hi) 0%, var(--brass-mid) 60%, var(--brass-lo) 100%);
-      border: 4px solid #c5a86b;
+      background:
+        repeating-conic-gradient(from 0deg, #cbd5e1 0deg 3deg, #64748b 3deg 6deg);
+      padding: 9px;
       box-shadow:
-        0 18px 44px rgba(0, 0, 0, 0.8),
-        inset 0 4px 8px rgba(255, 245, 215, 0.6),
-        inset 0 -8px 20px rgba(35, 25, 10, 0.7);
+        0 12px 26px rgba(0, 0, 0, 0.72),
+        0 0 0 3px #1e293b,
+        inset 0 2px 4px rgba(255, 255, 255, 0.65);
+      position: relative;
+      touch-action: none;
+      cursor: grab;
+    }
+    .dial-outer.dragging { cursor: grabbing; }
+    .dial-outer.disabled { opacity: 0.52; cursor: not-allowed; }
+
+    .dial-face {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 38% 32%, #f1f5f9 0%, #cbd5e1 62%, #94a3b8 100%);
+      border: 2px solid #475569;
       position: relative;
       display: grid;
       place-items: center;
-      z-index: 2;
     }
 
-    .brass-housing.error {
-      border-color: var(--red);
-      box-shadow: 0 0 28px rgba(239, 68, 68, 0.55), 0 18px 44px rgba(0, 0, 0, 0.8);
-      animation: shake 0.32s ease;
-    }
-
-    /* Screws & Nuts (VN-500 Top-Down Detailing) */
-    .nut {
+    .dial-center-label {
       position: absolute;
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #e8d39e, #7a5f2a);
-      border: 1px solid #2e220e;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.55);
-    }
-    .nut-n  { top: 10px; left: 50%; transform: translateX(-50%); }
-    .nut-s  { bottom: 10px; left: 50%; transform: translateX(-50%); }
-    .nut-e  { right: 10px; top: 50%; transform: translateY(-50%); }
-    .nut-w  { left: 10px; top: 50%; transform: translateY(-50%); }
-    .nut-ne { top: 16%; right: 16%; }
-    .nut-nw { top: 16%; left: 16%; }
-    .nut-se { bottom: 16%; right: 16%; }
-    .nut-sw { bottom: 16%; left: 16%; }
-
-    /* Engraved Labels around the ring */
-    .ring-label {
-      position: absolute;
-      font-size: 0.78rem;
+      bottom: 20px;
+      font-size: 0.56rem;
       font-weight: 900;
-      letter-spacing: 0.05em;
-      color: #271f11;
-      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.32);
-      cursor: pointer;
+      letter-spacing: 0.1em;
+      color: #334155;
+    }
+
+    .dial-pointer {
+      position: absolute;
+      inset: 0;
+      transform: rotate(-110deg);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    .dial-outer.dragging .dial-pointer { transition: none; }
+
+    .pointer-blade {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 10px;
+      height: 54px;
+      border-radius: 5px 5px 2px 2px;
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      border: 1.5px solid #cbd5e1;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+    .pointer-tip {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 4px;
+      height: 14px;
+      border-radius: 2px;
+      background: #94a3b8;
+      transition: background 0.2s, box-shadow 0.2s;
+    }
+    .pointer-tip.ok-off   { background: #e2e8f0; box-shadow: 0 0 8px #e2e8f0; }
+    .pointer-tip.ok-braze { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+    .pointer-tip.ok-purge { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+    .pointer-tip.ok-high  { background: var(--red); box-shadow: 0 0 8px var(--red); }
+
+    .dial-cap {
+      position: absolute;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #94a3b8, #334155 72%, #0f172a 100%);
+      border: 2px solid #cbd5e1;
+    }
+
+    /* Mode LED Nodes around the selector */
+    .mode-node {
+      position: absolute;
+      background: transparent;
+      border: none;
+      padding: 4px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 2px;
-      transition: color 0.2s ease, text-shadow 0.2s ease;
+      gap: 3px;
+      cursor: pointer;
+      color: var(--muted);
     }
-    .ring-label span { font-size: 0.58rem; font-weight: 700; color: #4a3b22; }
+    .mode-node:disabled { cursor: not-allowed; }
 
-    .ring-label.pos-off   { left: 34px; top: 50%; transform: translateY(-50%); }
-    .ring-label.pos-braze { top: 38px; left: 26%; }
-    .ring-label.pos-purge { top: 38px; right: 26%; }
-    .ring-label.pos-high  { right: 34px; top: 50%; transform: translateY(-50%); }
+    .node-off   { left: 10%; top: 54%; transform: translate(-50%, -50%); --c: #cbd5e1; }
+    .node-braze { left: 26%; top: 14%; transform: translate(-50%, -50%); --c: #f59e0b; }
+    .node-purge { right: 26%; top: 14%; transform: translate(50%, -50%); --c: #38bdf8; }
+    .node-high  { right: 10%; top: 54%; transform: translate(50%, -50%); --c: #ef4444; }
 
-    .ring-label.active {
-      color: #ffffff;
-      text-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
-    }
-    .ring-label.pos-braze.active { color: var(--amber); text-shadow: 0 0 10px var(--amber); }
-    .ring-label.pos-purge.active { color: var(--cyan); text-shadow: 0 0 10px var(--cyan); }
-    .ring-label.pos-high.active  { color: var(--red); text-shadow: 0 0 10px var(--red); }
-
-    /* Brand stamp at bottom of brass body */
-    .brand-stamp {
-      position: absolute;
-      bottom: 30px;
-      font-size: 0.65rem;
+    .node-text {
+      font-size: 0.78rem;
       font-weight: 900;
-      letter-spacing: 0.1em;
-      color: #3b2e18;
-      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.25);
+      letter-spacing: 0.04em;
+      transition: color 0.2s, text-shadow 0.2s;
+    }
+    .node-cmd {
+      font-size: 0.62rem;
+      font-weight: 600;
+      color: #6b7f94;
     }
 
-    /* Outer White Knurled Rotary Ring */
-    .rotary-dial {
-      width: 252px;
-      height: 252px;
+    /* LED stays dim unless ACK confirms this mode */
+    .led {
+      width: 24px;
+      height: 24px;
       border-radius: 50%;
-      background:
-        repeating-conic-gradient(
-          from 0deg,
-          #ffffff 0deg 6deg,
-          #cbd5e1 6deg 12deg,
-          #94a3b8 12deg 14deg
-        );
-      padding: 18px;
+      background: radial-gradient(circle at 35% 30%, #2a3440, #111820 75%);
+      border: 2.5px solid #475569;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.85);
+      transition: all 0.25s ease;
+    }
+
+    .mode-node.pending .led {
+      border-color: var(--amber);
+      animation: ledPulse 0.7s ease-in-out infinite alternate;
+    }
+
+    .mode-node.confirmed .node-text {
+      color: var(--c);
+      text-shadow: 0 0 10px color-mix(in srgb, var(--c) 70%, transparent);
+    }
+    .mode-node.confirmed .led {
+      background: radial-gradient(circle at 35% 30%, #ffffff, var(--c) 45%, color-mix(in srgb, var(--c) 50%, #000) 100%);
+      border-color: #f8fafc;
       box-shadow:
-        0 10px 24px rgba(0, 0, 0, 0.62),
-        inset 0 3px 6px rgba(255, 255, 255, 0.95),
-        inset 0 -5px 10px rgba(15, 23, 42, 0.4);
+        0 0 18px var(--c),
+        0 0 32px color-mix(in srgb, var(--c) 65%, transparent),
+        inset 0 1px 4px rgba(255, 255, 255, 0.9);
+    }
+
+    .mode-node.fault .led {
+      border-color: var(--red);
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.8);
+    }
+
+    @keyframes ledPulse {
+      from { opacity: 0.55; }
+      to   { opacity: 1; }
+    }
+
+    /* Lower Volumetric Vapor Chamber */
+    .chamber-housing {
+      width: 266px;
+      height: 266px;
+      margin: -14px auto 0;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #27323f 0%, #121922 65%, #0a0f16 100%);
+      border: 4px solid #3c4c5f;
+      box-shadow:
+        0 0 0 4px #111820,
+        0 0 0 7px var(--brass-dark),
+        0 20px 44px rgba(0, 0, 0, 0.85),
+        inset 0 2px 6px rgba(255, 255, 255, 0.14);
+      padding: 13px;
+      position: relative;
       display: grid;
       place-items: center;
-      position: relative;
-      z-index: 3;
-      touch-action: none;
-      cursor: grab;
-      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: box-shadow 0.25s ease, border-color 0.25s ease;
     }
-    .rotary-dial.dragging { cursor: grabbing; transition: none; }
-    .rotary-dial.disabled { opacity: 0.55; cursor: not-allowed; }
 
-    /* Triangular Pointer Notch on the White Dial */
-    .pointer-notch {
-      position: absolute;
-      top: -3px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 20px;
-      height: 18px;
-      background: #f8fafc;
-      clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
-      box-shadow: 0 -2px 4px rgba(0, 0, 0, 0.25);
-      border-top: 1px solid #cbd5e1;
+    .chamber-housing.error {
+      border-color: var(--red);
+      box-shadow:
+        0 0 0 4px #3b0d0d,
+        0 0 28px rgba(239, 68, 68, 0.65),
+        0 20px 44px rgba(0, 0, 0, 0.85);
+      animation: shake 0.32s ease;
     }
-    .pointer-dot {
-      position: absolute;
-      top: 9px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
-      background: #cbd5e1;
-      box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.3);
-      transition: background 0.2s, box-shadow 0.2s;
-    }
-    .rotary-dial[data-active="3"] .pointer-dot { background: #64748b; }
-    .rotary-dial[data-active="2"] .pointer-dot { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
-    .rotary-dial[data-active="1"] .pointer-dot { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
-    .rotary-dial[data-active="0"] .pointer-dot { background: var(--red); box-shadow: 0 0 6px var(--red); }
 
-    /* Inner Glass Blue Chamber */
-    .chamber {
+    .chamber-glass {
       width: 100%;
       height: 100%;
       border-radius: 50%;
-      background: radial-gradient(circle at 50% 40%, #155fa3 0%, #082d52 56%, #03101e 100%);
-      border: 6px solid #1c1914;
-      box-shadow:
-        0 4px 10px rgba(0, 0, 0, 0.5),
-        inset 0 0 24px rgba(0, 0, 0, 0.8),
-        inset 0 0 14px rgba(56, 189, 248, 0.25);
       position: relative;
       overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #0e3d6b 0%, #061d36 58%, #020b16 100%);
+      border: 3px solid var(--brass);
+      box-shadow:
+        inset 0 0 36px rgba(0, 0, 0, 0.88),
+        inset 0 0 18px rgba(56, 189, 248, 0.2);
       display: grid;
       place-items: center;
     }
 
-    #gasCanvas {
+    #vaporCanvas {
       position: absolute;
       inset: 0;
       width: 100%;
@@ -277,18 +346,18 @@
       pointer-events: none;
     }
 
-    .lens-reflection {
+    .glass-fx {
       position: absolute;
       inset: 0;
       border-radius: 50%;
       background:
-        radial-gradient(circle at 32% 16%, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.03) 30%, transparent 55%),
-        inset 0 0 16px rgba(0, 0, 0, 0.45);
+        radial-gradient(circle at 30% 18%, rgba(255, 255, 255, 0.25) 0%, rgba(255, 255, 255, 0.04) 26%, transparent 50%),
+        inset 0 0 22px rgba(0, 0, 0, 0.55);
       pointer-events: none;
       z-index: 2;
     }
 
-    .chamber-content {
+    .chamber-info {
       position: relative;
       z-index: 3;
       text-align: center;
@@ -296,41 +365,38 @@
       flex-direction: column;
       align-items: center;
       gap: 3px;
+      padding: 8px;
     }
-
-    .chamber-kicker {
-      font-size: 0.64rem;
-      letter-spacing: 0.15em;
-      color: #bae6fd;
+    .info-kicker {
+      font-size: 0.6rem;
       font-weight: 800;
+      letter-spacing: 0.14em;
+      color: #7dd3fc;
       text-transform: uppercase;
     }
-
-    .chamber-state {
-      font-size: 1.28rem;
+    .info-mode {
+      font-size: 1.08rem;
       font-weight: 900;
       letter-spacing: 0.04em;
-      color: #ffffff;
-      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.72);
+      color: #e9d5a1;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
     }
-
-    .chamber-sub {
+    .info-rssi {
       font-size: 0.72rem;
       font-weight: 700;
       color: #e0f2fe;
-      background: rgba(3, 19, 36, 0.75);
+      background: rgba(2, 16, 32, 0.72);
       border: 1px solid rgba(125, 211, 252, 0.35);
       padding: 2px 9px;
       border-radius: 999px;
       font-variant-numeric: tabular-nums;
     }
-
-    .chamber-foot {
+    .info-sub {
       font-size: 0.58rem;
       letter-spacing: 0.1em;
-      color: rgba(224, 242, 254, 0.72);
-      margin-top: 4px;
+      color: rgba(186, 230, 253, 0.78);
       text-transform: uppercase;
+      margin-top: 2px;
     }
 
     @keyframes shake {
@@ -339,41 +405,49 @@
       75% { transform: translateX(6px); }
     }
 
-    /* ACK Banner */
+    /* ACK Bar */
     .ack-bar {
       padding: 10px 14px;
       border-radius: 10px;
-      border: 1.5px solid #6b5832;
-      background: linear-gradient(180deg, #1b1812 0%, #100e0a 100%);
-      color: #e8dec5;
-      font-size: 0.82rem;
+      border: 1.5px solid #2b4257;
+      background: linear-gradient(180deg, #101924 0%, #090e15 100%);
+      color: var(--muted);
+      font-size: 0.78rem;
       font-weight: 800;
+      letter-spacing: 0.03em;
       display: flex;
       align-items: center;
+      justify-content: center;
       gap: 8px;
-      transition: all 0.2s ease;
+      text-align: center;
     }
-    .ack-dot { width: 9px; height: 9px; border-radius: 50%; background: #64748b; flex-shrink: 0; }
-    .ack-bar.pending { border-color: rgba(245, 158, 11, 0.8); color: #fde68a; }
-    .ack-bar.pending .ack-dot { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
-    .ack-bar.ok { border-color: rgba(34, 197, 94, 0.75); background: linear-gradient(180deg, #143622 0%, #0b1c12 100%); color: #bbf7d0; }
-    .ack-bar.ok .ack-dot { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
-    .ack-bar.err { border-color: var(--red); background: linear-gradient(180deg, #4b1515 0%, #240a0a 100%); color: #fecaca; animation: shake 0.3s ease; }
-    .ack-bar.err .ack-dot { background: var(--red); box-shadow: 0 0 10px var(--red); }
+    .ack-bar.pending { border-color: rgba(245, 158, 11, 0.7); color: #fde68a; }
+    .ack-bar.ok {
+      border-color: rgba(34, 197, 94, 0.7);
+      background: linear-gradient(180deg, #113222 0%, #091b13 100%);
+      color: #86efac;
+      box-shadow: 0 0 18px rgba(34, 197, 94, 0.18);
+    }
+    .ack-bar.err {
+      border-color: var(--red);
+      background: linear-gradient(180deg, #421417 0%, #20090b 100%);
+      color: #fecaca;
+      animation: shake 0.3s ease;
+    }
 
     /* Log */
     .log {
       margin: 0;
-      background: #0c0b09;
-      border: 1.5px solid #57482a;
+      background: #060a0f;
+      border: 1px solid #1e2d3d;
       border-radius: 10px;
       padding: 10px 12px;
-      height: 112px;
+      height: 104px;
       overflow-y: auto;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       line-height: 1.45;
-      color: #d6c8a8;
+      color: #9fb3c8;
       white-space: pre-wrap;
       word-break: break-word;
     }
@@ -383,8 +457,8 @@
   <div class="app">
     <div class="header">
       <div class="title-wrap">
-        <h1>N<sub>2</sub> VN-500 PURGE CONTROLLER</h1>
-        <p>LoRa BLE Wireless Regulator — Top-Down</p>
+        <h1>N<sub>2</sub> VN-500<br>PURGE CONTROLLER</h1>
+        <p>LoRa BLE Wireless Regulator</p>
       </div>
       <div id="statusBadge" class="badge">DISCONNECTED</div>
     </div>
@@ -394,49 +468,57 @@
       <button id="disconnectBtn" class="btn-conn disc" disabled>DISCONNECT</button>
     </div>
 
-    <div id="brassHousing" class="brass-housing">
-      <div class="nut nut-n"></div>
-      <div class="nut nut-s"></div>
-      <div class="nut nut-e"></div>
-      <div class="nut nut-w"></div>
-      <div class="nut nut-ne"></div>
-      <div class="nut nut-nw"></div>
-      <div class="nut nut-se"></div>
-      <div class="nut nut-sw"></div>
+    <div class="selector-zone">
+      <button class="mode-node node-off" data-index="0" disabled>
+        <span class="node-text">OFF</span>
+        <span class="node-cmd">(cmd 3)</span>
+        <span class="led"></span>
+      </button>
 
-      <!-- Static Label Rings on Brass Base -->
-      <div class="ring-label pos-off" data-index="0">OFF <span>cmd 3</span></div>
-      <div class="ring-label pos-braze" data-index="1">BRZ <span>cmd 2</span></div>
-      <div class="ring-label pos-purge" data-index="2">PURGE <span>cmd 1</span></div>
-      <div class="ring-label pos-high" data-index="3">HIGH <span>cmd 0</span></div>
+      <button class="mode-node node-braze" data-index="1" disabled>
+        <span class="node-text">BRAZE</span>
+        <span class="node-cmd">(cmd 2)</span>
+        <span class="led"></span>
+      </button>
 
-      <div class="brand-stamp">GOKLUUK VN-500 LORA</div>
+      <button class="mode-node node-purge" data-index="2" disabled>
+        <span class="node-text">PURGE</span>
+        <span class="node-cmd">(cmd 1)</span>
+        <span class="led"></span>
+      </button>
 
-      <!-- Rotary White Dial -->
-      <div id="rotaryDial" class="rotary-dial disabled" data-active="3" style="transform: rotate(-90deg);">
-        <div class="pointer-notch">
-          <div class="pointer-dot"></div>
-        </div>
+      <button class="mode-node node-high" data-index="3" disabled>
+        <span class="node-text">HIGH</span>
+        <span class="node-cmd">(cmd 0)</span>
+        <span class="led"></span>
+      </button>
 
-        <!-- Inner Blue Chamber -->
-        <div class="chamber">
-          <canvas id="gasCanvas" width="210" height="210"></canvas>
-          <div class="lens-reflection"></div>
-          <div class="chamber-content">
-            <span class="chamber-kicker">STATUS</span>
-            <span id="chamberState" class="chamber-state">STANDBY</span>
-            <span id="chamberSub" class="chamber-sub">RSSI: - dBm</span>
-            <span class="chamber-foot">N2 FLOW • VN-500</span>
+      <div id="dialOuter" class="dial-outer disabled">
+        <div class="dial-face">
+          <div id="dialPointer" class="dial-pointer">
+            <div class="pointer-blade"></div>
+            <div id="pointerTip" class="pointer-tip"></div>
           </div>
+          <div class="dial-cap"></div>
+          <span class="dial-center-label">MODE SELECT</span>
         </div>
       </div>
     </div>
 
-    <div id="ackBar" class="ack-bar">
-      <span class="ack-dot"></span>
-      <span id="ackText">READY • CONNECT TO N2_LoRa_TX</span>
+    <div id="chamberHousing" class="chamber-housing">
+      <div class="chamber-glass">
+        <canvas id="vaporCanvas" width="240" height="240"></canvas>
+        <div class="glass-fx"></div>
+        <div class="chamber-info">
+          <span id="infoKicker" class="info-kicker">// STATUS: STANDBY</span>
+          <span id="infoMode" class="info-mode">OFF • CMD 3</span>
+          <span id="infoRssi" class="info-rssi">RSSI: - dBm</span>
+          <span id="infoSub" class="info-sub">AWAITING ACK</span>
+        </div>
+      </div>
     </div>
 
+    <div id="ackBar" class="ack-bar">READY • ACK-GATED MODE INDICATORS</div>
     <pre id="log" class="log"></pre>
   </div>
 
@@ -446,89 +528,112 @@
     const TX_UUID      = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
     const ACK_TIMEOUT_MS = 3500;
 
-    // Stops mapped to actual angles on top-down dial
     const STOPS = [
-      { index: 0, cmd: "3", label: "OFF",   targetDeg: -90, intensity: 0.0 },
-      { index: 1, cmd: "2", label: "BRAZE", targetDeg: -35, intensity: 0.45 },
-      { index: 2, cmd: "2", label: "PURGE", targetDeg: 35,  intensity: 0.78 },
-      { index: 3, cmd: "0", label: "HIGH",  targetDeg: 90,  intensity: 1.0 }
+      { index: 0, cmd: "3", label: "OFF",   angle: -105, intensity: 0.0,  tipClass: "ok-off" },
+      { index: 1, cmd: "2", label: "BRAZE", angle: -35,  intensity: 0.50, tipClass: "ok-braze" },
+      { index: 2, cmd: "1", label: "PURGE", angle: 35,   intensity: 0.80, tipClass: "ok-purge" },
+      { index: 3, cmd: "0", label: "HIGH",  angle: 105,  intensity: 1.00, tipClass: "ok-high" }
     ];
 
-    STOPS[1].cmd = "2"; // BRAZE
-    STOPS[2].cmd = "1"; // PURGE
-
     let device = null, rxChar = null, txChar = null;
-    let ackTimer = null, pendingStop = null;
-    let currentIndex = 0;
-    let confirmedFlow = { active: false, intensity: 0, label: "OFF" };
+    let ackTimer = null;
+    let pointerIndex = 0;
+    let confirmedIndex = null; // null until RX sends positive ACK
+    let pendingStop = null;
 
-    // High-Resolution Fluid Gas Simulation inside blue lens
-    const canvas = document.getElementById("gasCanvas");
+    // High-definition volumetric nitrogen vapor simulation
+    const canvas = document.getElementById("vaporCanvas");
     const ctx = canvas.getContext("2d");
-    const particles = Array.from({ length: 30 }, (_, i) => ({
-      angle: (i / 30) * Math.PI * 2,
-      radius: 20 + (i % 6) * 12,
-      size: 16 + (i % 4) * 12,
-      speed: 0.005 + (i % 3) * 0.003,
-      alpha: 0.06 + (i % 5) * 0.04
+    const wisps = Array.from({ length: 34 }, (_, i) => ({
+      angle: (i / 34) * Math.PI * 2,
+      radius: 18 + (i % 7) * 12,
+      size: 16 + (i % 5) * 10,
+      speed: 0.004 + (i % 4) * 0.0022,
+      phase: Math.random() * Math.PI * 2,
+      alpha: 0.05 + (i % 4) * 0.032
     }));
 
-    function drawChamber(time) {
+    function renderVapor(t) {
       const w = canvas.width, h = canvas.height, cx = w / 2, cy = h / 2;
       ctx.clearRect(0, 0, w, h);
 
-      if (confirmedFlow.active && confirmedFlow.intensity > 0) {
-        const k = confirmedFlow.intensity;
+      // Subtle calibration tick ring
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.strokeStyle = "rgba(125, 211, 252, 0.24)";
+      for (let i = 0; i < 48; i++) {
+        const a = (i / 48) * Math.PI * 2;
+        const inner = i % 4 === 0 ? 86 : 92;
+        ctx.lineWidth = i % 4 === 0 ? 1.8 : 1;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * inner, Math.sin(a) * inner);
+        ctx.lineTo(Math.cos(a) * 100, Math.sin(a) * 100);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Volumetric blue vapor ONLY when valve is confirmed open (not OFF)
+      const confirmedStop = confirmedIndex !== null ? STOPS[confirmedIndex] : null;
+      if (confirmedStop && confirmedStop.intensity > 0) {
+        const k = confirmedStop.intensity;
         ctx.save();
         ctx.globalCompositeOperation = "screen";
 
-        for (const p of particles) {
-          p.angle += p.speed * (0.5 + k * 1.8);
-          const wobble = Math.sin(time * 0.0018 + p.angle * 2.5) * 8;
-          const x = cx + Math.cos(p.angle) * (p.radius + wobble);
-          const y = cy + Math.sin(p.angle) * (p.radius + wobble);
+        for (const wisp of wisps) {
+          wisp.angle += wisp.speed * (0.65 + k * 1.9);
+          const drift = Math.sin(t * 0.0017 + wisp.phase) * 9;
+          const x = cx + Math.cos(wisp.angle) * (wisp.radius + drift);
+          const y = cy + Math.sin(wisp.angle) * (wisp.radius * 0.92 - drift * 0.6);
+          const r = wisp.size * (0.85 + k * 0.4);
 
-          const grad = ctx.createRadialGradient(x, y, 1, x, y, p.size * (0.8 + k * 0.35));
-          grad.addColorStop(0, `rgba(186, 230, 253, ${p.alpha * k * 1.7})`);
-          grad.addColorStop(0.4, `rgba(56, 189, 248, ${p.alpha * k * 1.1})`);
-          grad.addColorStop(1, "rgba(14, 165, 233, 0)");
+          const g = ctx.createRadialGradient(x, y, 1, x, y, r);
+          g.addColorStop(0, `rgba(224, 242, 254, ${wisp.alpha * k * 1.65})`);
+          g.addColorStop(0.38, `rgba(56, 189, 248, ${wisp.alpha * k * 1.25})`);
+          g.addColorStop(0.75, `rgba(14, 165, 233, ${wisp.alpha * k * 0.45})`);
+          g.addColorStop(1, "rgba(2, 132, 199, 0)");
 
-          ctx.fillStyle = grad;
+          ctx.fillStyle = g;
           ctx.beginPath();
-          ctx.arc(x, y, p.size * (0.8 + k * 0.35), 0, Math.PI * 2);
+          ctx.arc(x, y, r, 0, Math.PI * 2);
           ctx.fill();
         }
 
-        // Concentric swirling streams
-        ctx.strokeStyle = `rgba(125, 211, 252, ${0.16 + k * 0.28})`;
-        ctx.lineWidth = 2 + k * 3;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 72, time * 0.0012 * (1 + k), time * 0.0012 * (1 + k) + Math.PI * 1.4);
-        ctx.stroke();
+        // Illuminated swirl arcs
+        for (let i = 0; i < 3; i++) {
+          const start = t * 0.0013 * (1 + k) + i * 2.1;
+          ctx.strokeStyle = `rgba(186, 230, 253, ${0.14 + k * 0.22})`;
+          ctx.lineWidth = 2 + k * 2.5;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 68 + i * 10, start, start + 1.25);
+          ctx.stroke();
+        }
 
         ctx.restore();
       }
 
-      requestAnimationFrame(drawChamber);
+      requestAnimationFrame(renderVapor);
     }
-    requestAnimationFrame(drawChamber);
+    requestAnimationFrame(renderVapor);
 
-    // DOM Elements
+    // DOM refs
     const statusBadge = document.getElementById("statusBadge");
     const connectBtn = document.getElementById("connectBtn");
     const disconnectBtn = document.getElementById("disconnectBtn");
-    const brassHousing = document.getElementById("brassHousing");
-    const rotaryDial = document.getElementById("rotaryDial");
-    const labelEls = [...document.querySelectorAll(".ring-label")];
-    const chamberState = document.getElementById("chamberState");
-    const chamberSub = document.getElementById("chamberSub");
+    const dialOuter = document.getElementById("dialOuter");
+    const dialPointer = document.getElementById("dialPointer");
+    const pointerTip = document.getElementById("pointerTip");
+    const modeNodes = [...document.querySelectorAll(".mode-node")];
+    const chamberHousing = document.getElementById("chamberHousing");
+    const infoKicker = document.getElementById("infoKicker");
+    const infoMode = document.getElementById("infoMode");
+    const infoRssi = document.getElementById("infoRssi");
+    const infoSub = document.getElementById("infoSub");
     const ackBar = document.getElementById("ackBar");
-    const ackText = document.getElementById("ackText");
     const logEl = document.getElementById("log");
 
     function log(msg) {
-      const t = new Date().toLocaleTimeString();
-      logEl.textContent += `[${t}] ${msg}\n`;
+      const time = new Date().toLocaleTimeString();
+      logEl.textContent += `[${time}] ${msg}\n`;
       logEl.scrollTop = logEl.scrollHeight;
     }
 
@@ -536,29 +641,40 @@
       if (ackTimer) { clearTimeout(ackTimer); ackTimer = null; }
     }
 
-    function setVisualStatus(mode, barMessage, centerTitle) {
-      ackBar.className = "ack-bar" + (mode ? ` ${mode}` : "");
-      ackText.textContent = barMessage;
-      brassHousing.classList.toggle("error", mode === "err");
-      if (centerTitle) chamberState.textContent = centerTitle;
-    }
+    function refreshLedStates(pendingIdx = null, faultIdx = null) {
+      modeNodes.forEach((node, idx) => {
+        node.classList.remove("confirmed", "pending", "fault");
+        if (confirmedIndex === idx) node.classList.add("confirmed");
+        if (pendingIdx === idx) node.classList.add("pending");
+        if (faultIdx === idx) node.classList.add("fault");
+      });
 
-    function setConnectedState(connected, isError = false) {
-      statusBadge.textContent = connected ? "CONNECTED" : (isError ? "FAULT" : "DISCONNECTED");
-      statusBadge.className = "badge " + (connected ? "ok" : (isError ? "err" : ""));
-      connectBtn.disabled = connected;
-      disconnectBtn.disabled = !connected;
-      rotaryDial.classList.toggle("disabled", !connected);
-      if (!connected) {
-        confirmedFlow = { active: false, intensity: 0, label: "OFF" };
-        chamberSub.textContent = "RSSI: - dBm";
+      pointerTip.className = "pointer-tip";
+      if (confirmedIndex !== null) {
+        pointerTip.classList.add(STOPS[confirmedIndex].tipClass);
       }
     }
 
-    function applyDialAngle(angleDeg, activeStopIdx) {
-      rotaryDial.style.transform = `rotate(${angleDeg}deg)`;
-      rotaryDial.dataset.active = STOPS[activeStopIdx].cmd;
-      labelEls.forEach((el, idx) => el.classList.toggle("active", idx === activeStopIdx));
+    function setAckBar(mode, text) {
+      ackBar.className = "ack-bar" + (mode ? ` ${mode}` : "");
+      ackBar.textContent = text;
+      chamberHousing.classList.toggle("error", mode === "err");
+    }
+
+    function setConnectedState(connected, isError = false) {
+      statusBadge.textContent = connected ? "CONNECTED • N2_LoRa_TX" : (isError ? "FAULT" : "DISCONNECTED");
+      statusBadge.className = "badge " + (connected ? "ok" : (isError ? "err" : ""));
+      connectBtn.disabled = connected;
+      disconnectBtn.disabled = !connected;
+      dialOuter.classList.toggle("disabled", !connected);
+      modeNodes.forEach(n => { n.disabled = !connected; });
+      if (!connected) {
+        confirmedIndex = null;
+        refreshLedStates();
+        infoRssi.textContent = "RSSI: - dBm";
+        infoKicker.textContent = "// STATUS: OFFLINE";
+        infoSub.textContent = "DISCONNECTED";
+      }
     }
 
     function handleNotification(event) {
@@ -569,33 +685,37 @@
       log(`RX ACK: ${text}`);
 
       const rssiMatch = text.match(/RSSI[=:\s]*(-?\d+)/i);
-      if (rssiMatch) chamberSub.textContent = `RSSI: ${rssiMatch[1]} dBm`;
+      if (rssiMatch) infoRssi.textContent = `RSSI: ${rssiMatch[1]} dBm`;
 
       const isFault = /err|fail|no_ack|nack|timeout/i.test(text);
       if (isFault) {
-        confirmedFlow = { active: false, intensity: 0, label: "OFF" };
+        confirmedIndex = null;
+        refreshLedStates(null, target ? target.index : null);
         setConnectedState(true, true);
-        setVisualStatus("err", `FAULT • ${text}`, "NO FLOW / ERR");
+        setAckBar("err", `FAULT • ${text}`);
+        infoKicker.textContent = "// STATUS: FAULT";
+        infoSub.textContent = "NO FLOW / REJECTED";
       } else {
-        const stop = target || STOPS[currentIndex];
-        const isFlowing = stop.label !== "OFF";
-        confirmedFlow = { active: isFlowing, intensity: stop.intensity, label: stop.label };
+        const stop = target || STOPS[pointerIndex];
+        confirmedIndex = stop.index;
+        refreshLedStates();
         setConnectedState(true, false);
-        setVisualStatus(
-          "ok",
-          `✓ ACK CONFIRMED • ${text}`,
-          isFlowing ? `${stop.label} FLOW` : "OFF / CLOSED"
-        );
+        const flowing = stop.intensity > 0;
+        infoKicker.textContent = flowing ? "// STATUS: FLOW ACTIVE" : "// STATUS: VALVE CLOSED";
+        infoMode.textContent = `${stop.label} • CMD ${stop.cmd}`;
+        infoSub.textContent = flowing ? "N2 VAPOR ACTIVE • ACK-GATED" : "OFF • NO FLOW";
+        setAckBar("ok", `✓ ACK CONFIRMED • ${text} • ACK-GATED`);
+        if (flowing) log(`Flow Activated (${stop.label} ACK Received)`);
       }
     }
 
     async function connectBle() {
       try {
         if (!navigator.bluetooth) {
-          setVisualStatus("err", "WEB BLUETOOTH UNSUPPORTED", "NO BLE");
+          setAckBar("err", "WEB BLUETOOTH UNSUPPORTED");
           return;
         }
-        setVisualStatus("pending", "SCANNING FOR N2_LoRa_TX...", "SCANNING");
+        setAckBar("pending", "SCANNING FOR N2_LoRa_TX...");
         device = await navigator.bluetooth.requestDevice({
           acceptAllDevices: true,
           optionalServices: [SERVICE_UUID]
@@ -606,7 +726,7 @@
           pendingStop = null;
           rxChar = null; txChar = null;
           setConnectedState(false, true);
-          setVisualStatus("err", "LINK LOST • DISCONNECTED", "OFFLINE");
+          setAckBar("err", "LINK LOST • DISCONNECTED");
           log("Device disconnected.");
         });
 
@@ -618,13 +738,15 @@
         txChar.addEventListener("characteristicvaluechanged", handleNotification);
 
         setConnectedState(true, false);
-        setVisualStatus("ok", "CONNECTED • ROTATE DIAL", "READY");
-        log("Connected to N2_LoRa_TX");
+        infoKicker.textContent = "// STATUS: READY";
+        infoSub.textContent = "SELECT MODE";
+        setAckBar("", "CONNECTED • LEDS LIGHT UP ON ACK ONLY");
+        log("BLE Connected: N2_LoRa_TX");
       } catch (err) {
         clearAckTimer();
         const msg = err.message || String(err);
         setConnectedState(false, true);
-        setVisualStatus("err", `CONNECT FAILED • ${msg.slice(0, 26)}`, "CONN ERR");
+        setAckBar("err", `CONNECT FAILED • ${msg.slice(0, 26)}`);
         log(`Connect error: ${msg}`);
       }
     }
@@ -634,27 +756,35 @@
       pendingStop = null;
       try { if (device && device.gatt.connected) device.gatt.disconnect(); } catch (_) {}
       setConnectedState(false, false);
-      setVisualStatus("", "DISCONNECTED BY OPERATOR", "STANDBY");
+      setAckBar("", "DISCONNECTED • ACK-GATED");
     }
 
     async function commitStop(index) {
       const stop = STOPS[index];
-      currentIndex = index;
-      applyDialAngle(stop.targetDeg, index);
+      pointerIndex = index;
+      dialPointer.style.transform = `rotate(${stop.angle}deg)`;
+      infoMode.textContent = `${stop.label} • CMD ${stop.cmd}`;
 
       if (!rxChar) return;
       clearAckTimer();
       pendingStop = stop;
-      confirmedFlow.active = false;
+      confirmedIndex = null; // Turn off LEDs and vapor until RX confirms
+      refreshLedStates(stop.index, null);
 
-      setVisualStatus("pending", `SENDING ${stop.label} (cmd ${stop.cmd})...`, "SENDING...");
+      infoKicker.textContent = "// STATUS: SENDING";
+      infoSub.textContent = "WAITING FOR ACK";
+      setAckBar("pending", `SENDING ${stop.label} (cmd ${stop.cmd})...`);
+
       ackTimer = setTimeout(() => {
         if (!pendingStop) return;
         const failed = pendingStop;
         pendingStop = null;
-        confirmedFlow.active = false;
+        confirmedIndex = null;
+        refreshLedStates(null, failed.index);
         setConnectedState(true, true);
-        setVisualStatus("err", `NO ACK • ${failed.label} (cmd ${failed.cmd})`, "NO ACK");
+        infoKicker.textContent = "// STATUS: NO ACK";
+        infoSub.textContent = "COMMAND TIMED OUT";
+        setAckBar("err", `NO ACK • ${failed.label} (cmd ${failed.cmd})`);
         log(`ERROR: ACK timeout for ${failed.label}`);
       }, ACK_TIMEOUT_MS);
 
@@ -669,75 +799,62 @@
       } catch (err) {
         clearAckTimer();
         pendingStop = null;
-        confirmedFlow.active = false;
+        confirmedIndex = null;
+        refreshLedStates(null, stop.index);
         setConnectedState(true, true);
-        setVisualStatus("err", `WRITE FAILED • ${stop.label}`, "WRITE ERR");
+        setAckBar("err", `WRITE FAILED • ${stop.label}`);
         log(`Write error: ${err.message || err}`);
       }
     }
 
-    // Touch/Mouse Rotary Drag logic
+    // Rotary drag interaction on upper dial
     let dragging = false;
-    let baseAngle = -90; // Default start angle (-90 deg = 12 o'clock / OFF position in radial coordinates)
-
-    function getAngle(e) {
-      const rect = rotaryDial.getBoundingClientRect();
+    function getDialAngle(e) {
+      const rect = dialOuter.getBoundingClientRect();
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
-      const clientX = e.clientX || (e.touches && e.touches[0] ? e.touches[0].clientX : 0);
-      const clientY = e.clientY || (e.touches && e.touches[0] ? e.touches[0].clientY : 0);
-      return Math.atan2(clientY - cy, clientX - cx) * (180 / Math.PI);
+      let deg = Math.atan2(e.clientY - cy, e.clientX - cx) * (180 / Math.PI) + 90;
+      if (deg > 180) deg -= 360;
+      return Math.max(-115, Math.min(115, deg));
     }
 
-    rotaryDial.addEventListener("pointerdown", (e) => {
+    dialOuter.addEventListener("pointerdown", (e) => {
       if (!rxChar) return;
       dragging = true;
-      rotaryDial.classList.add("dragging");
-      rotaryDial.setPointerCapture(e.pointerId);
+      dialOuter.classList.add("dragging");
+      dialOuter.setPointerCapture(e.pointerId);
     });
 
-    rotaryDial.addEventListener("pointermove", (e) => {
+    dialOuter.addEventListener("pointermove", (e) => {
       if (!dragging) return;
-      let angle = getAngle(e);
-      // Map angle to dial target range (-110 to +110 deg)
-      if (angle < -110 && angle > -180) angle = -110;
-      if (angle > 110 && angle < 180) angle = 110;
-
-      const nearest = STOPS.reduce((best, s) =>
-        Math.abs(s.targetDeg - angle) < Math.abs(best.targetDeg - angle) ? s : best
-      );
-      applyDialAngle(angle, nearest.index);
+      const deg = getDialAngle(e);
+      dialPointer.style.transform = `rotate(${deg}deg)`;
     });
 
-    function finishDrag(e) {
+    function endDrag(e) {
       if (!dragging) return;
       dragging = false;
-      rotaryDial.classList.remove("dragging");
-
-      let angle = getAngle(e);
-      if (angle < -110 && angle > -180) angle = -110;
-      if (angle > 110 && angle < 180) angle = 110;
-
+      dialOuter.classList.remove("dragging");
+      const deg = getDialAngle(e);
       const nearest = STOPS.reduce((best, s) =>
-        Math.abs(s.targetDeg - angle) < Math.abs(best.targetDeg - angle) ? s : best
+        Math.abs(s.angle - deg) < Math.abs(best.angle - deg) ? s : best
       );
       commitStop(nearest.index);
     }
 
-    rotaryDial.addEventListener("pointerup", finishDrag);
-    rotaryDial.addEventListener("pointercancel", finishDrag);
+    dialOuter.addEventListener("pointerup", endDrag);
+    dialOuter.addEventListener("pointercancel", endDrag);
 
-    // Labels click support
-    labelEls.forEach((lbl) => {
-      lbl.addEventListener("click", () => {
+    modeNodes.forEach((node) => {
+      node.addEventListener("click", () => {
         if (!rxChar) return;
-        commitStop(Number(lbl.dataset.index));
+        commitStop(Number(node.dataset.index));
       });
     });
 
     connectBtn.addEventListener("click", connectBle);
     disconnectBtn.addEventListener("click", disconnectBle);
-    applyDialAngle(-90, 0);
+    dialPointer.style.transform = `rotate(${STOPS[0].angle}deg)`;
   </script>
 </body>
 </html>
